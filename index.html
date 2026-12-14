@@ -124,10 +124,10 @@
     const numero = (i) => String(i + 1).padStart(3, "0");
     function infoStock(p) {
       const agotado = p.stock <= 0;
-      const poco = !agotado && p.stock <= 3;
+      const poco = !agotado && p.stock === 1;
       return {
         agotado,
-        txt: agotado ? "Agotado" : poco ? (p.stock === 1 ? "Última pieza" : `Últimas ${p.stock} piezas`) : "Disponible",
+        txt: agotado ? "Agotado" : poco ? "Última pieza" : "Disponible",
         cls: agotado ? "agotado" : poco ? "poco" : "",
       };
     }

@@ -25,7 +25,7 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - Imágenes: carpeta `img/` con fotos en WebP (~800 px de ancho, <150 KB, con transparencia) y nombres cortos en minúsculas (`30th-upc-night.webp`). La foto oficial va en `imagen` y las reales en `fotos`. Los PNG originales (pesados, ~85 MB) están en `reference/originales/`, ignorada en `.gitignore`: no se suben. Para optimizar fotos nuevas se usa Pillow (`im.thumbnail((800, 1100))` y guardar WebP calidad 82). En `styles.css` las fotos usan `object-fit: contain` con `position: absolute; inset: 0` dentro del marco; con `height: 100%` el navegador recortaba las verticales. Varios productos aún no tienen foto (se ve 🎴).
 - Orden: "Destacados" (por defecto) pone primero los productos con `nuevo: true`, luego el orden de `productos.js`; las otras opciones son precio ↑/↓ (se quitó "Novedades primero" por ser igual). Los agotados siempre van al final, con cualquier orden. El "No. 001" es la posición en `productos.js` y no cambia al ordenar.
 - Catálogo: lista editable en `productos.js` (no HTML fijo).
-- Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock <= 3` muestra "Últimas N piezas" ("Última pieza" si es 1).
+- Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock === 1` muestra "Última pieza"; cualquier otra cantidad disponible muestra "Disponible" (ya no hay "Últimas N piezas").
 - Sin imagen de producto se muestra un marcador 🎴; si una imagen falla al cargar, vuelve al marcador.
 - Mantener todo estático y simple: no introducir frameworks ni paso de build salvo que el dueño lo pida.
 - No usar logos oficiales ni imágenes con derechos de autor de Pokémon. El pie de página aclara que la tienda es independiente.
@@ -34,7 +34,7 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda ya definido: `A La Carta TCG` (usuario de redes sugerido `alacartatcg.mx`; falta confirmar en IMPI). Quedan textos "Nombre de la colección aquí".
 2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `canonical`, `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name`, `og:title` y el `<title>` con el nombre real. Lo mismo en `robots.txt` y `sitemap.xml`.
 3. `og-image.png`: ya dice "A La Carta TCG".
-4. Agregar las fotos que faltan (Mini Tin Greninja, Booster Blister, Micas ETB y varios Booster Bundle; el ETB Español de Delta Reign usa la foto en inglés) y referenciarlas en `productos.js`. Hay un `img/bundle_pitch.jpg` sin asignar.
+4. Fotos: ya todos los productos tienen foto. El ETB Español de Delta Reign usa la foto en inglés; si consigues la española, cámbiala en `productos.js`.
 5. Publicar en GitHub Pages: repo público, rama `main`, carpeta raíz. URL esperada `https://USUARIO.github.io/NOMBRE-REPO/`.
 6. Después de publicar: abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
 7. Si WhatsApp/Facebook muestran una vista previa vieja, forzar la actualización con https://developers.facebook.com/tools/debug/ ("Volver a extraer").
