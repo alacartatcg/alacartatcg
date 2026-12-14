@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Generador de QR · Tienda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,600;1,9..144,800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .panel { max-width: 560px; margin: 0 auto 56px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .panel label {
+      display: block; margin-bottom: 8px;
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent);
+    }
+    .panel input[type="url"] {
+      width: 100%; padding: 11px 16px; font-family: var(--mono); font-size: 0.92rem; color: var(--text);
+      border: 1px solid var(--text); border-radius: 999px; background: var(--card);
+    }
+    .panel input[type="url"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .ayuda { color: var(--muted); font-size: 0.92rem; margin: 8px 0 20px; }
+    .aviso {
+      font-family: var(--mano); font-size: 1.35rem; line-height: 1.2; color: var(--warn);
+      border-left: 2px solid var(--warn); padding: 2px 0 2px 12px; margin-bottom: 18px; display: none;
+    }
+
+    .tarjeta {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 30px 24px 26px; text-align: center;
+      box-shadow: 0 8px 20px rgba(30, 43, 35, 0.08);
+    }
+    .tarjeta .sobre { margin: 0 0 6px; }
+    .tarjeta h2 { margin: 0 0 4px; font-size: 1.9rem; font-style: italic; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .tarjeta .sub { margin: 0 0 18px; font-family: var(--mano); font-size: 1.4rem; color: var(--accent-dark); }
+    .tarjeta canvas {
+      width: 280px; height: 280px; image-rendering: pixelated;
+      border: 6px solid #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--line);
+    }
+    .tarjeta .pie {
+      margin: 16px 0 0; font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+      letter-spacing: 0.04em; word-break: break-all;
+    }
+
+    .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .acciones button {
+      flex: 1 1 180px; padding: 12px 16px; border-radius: 999px; cursor: pointer;
+      font-family: var(--mono); font-size: 0.8rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em;
+      border: 1px solid var(--text); background: var(--text); color: var(--bg);
+    }
+    .acciones button:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .acciones button.sec { background: transparent; color: var(--text); }
+    .acciones button.sec:hover { background: rgba(27, 42, 31, 0.06); }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .hoja { background: #fff; box-shadow: none; border-radius: 0; }
+      header, .controles-qr, .acciones, footer { display: none !important; }
+      .panel { margin: 0 auto; max-width: none; border: 0; }
+      .tarjeta { background: #fff; border: 2px solid #000; border-radius: 0; box-shadow: none; margin: 0 auto; width: 9cm; padding: 0.8cm; }
+      .tarjeta canvas { width: 7cm; height: 7cm; border: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hoja">
+  <header>
+    <div class="wrap">
+      <p class="sobre">Herramienta · QR</p>
+      <h1>Generador de QR</h1>
+      <p>Crea el código QR de tu tienda para imprimirlo y ponerlo en tus paquetes o en eventos.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="panel">
+      <div class="controles-qr">
+        <label for="url">Dirección de tu página</label>
+        <input type="url" id="url" placeholder="https://TU-USUARIO.github.io/tienda-tcg/" autocomplete="off">
+        <p class="ayuda">Pega aquí la dirección completa de tu página publicada. El QR se actualiza al escribir.</p>
+        <div class="aviso" id="aviso">Todavía tienes la dirección de ejemplo. Cámbiala por la real antes de imprimir.</div>
+      </div>
+
+      <div class="tarjeta" id="tarjeta">
+        <p class="sobre">Catálogo · Pokémon TCG</p>
+        <h2 id="nombre"></h2>
+        <p class="sub">Escanea para ver el catálogo</p>
+        <canvas id="qr" width="1024" height="1024"></canvas>
+        <p class="pie" id="pie"></p>
+      </div>
+
+      <div class="acciones">
+        <button id="descargar">Descargar QR (PNG)</button>
+        <button id="imprimir" class="sec">Imprimir tarjeta</button>
+      </div>
+    </div>
+  </main>
+  </div>
+
+  <script src="productos.js"></script>
+  <script src="qrcode.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const EJEMPLO = "https://TU-USUARIO.github.io/tienda-tcg/";
+    const canvas = $("qr");
+    const ctx = canvas.getContext("2d");
+
+    $("nombre").textContent = CONFIG.tienda;
+    document.title = "QR · " + CONFIG.tienda;
+
+    // Si la página está publicada, propone su propia dirección
+    const propia = location.protocol.startsWith("http") ? location.href.replace(/qr\.html.*$/, "") : "";
+    $("url").value = propia || EJEMPLO;
+
+    function dibujar() {
+      const texto = $("url").value.trim();
+      $("aviso").style.display = (!texto || texto.includes("TU-USUARIO")) ? "block" : "none";
+      $("pie").textContent = texto;
+
+      const W = canvas.width;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, W, W);
+      if (!texto) return;
+
+      const qr = qrcode(0, "M");   // tamaño automático, corrección de errores media
+      qr.addData(texto);
+      qr.make();
+
+      const n = qr.getModuleCount();
+      const margen = 4;            // zona en blanco alrededor (mínimo recomendado)
+      const celda = Math.floor(W / (n + margen * 2));
+      const total = celda * (n + margen * 2);
+      const desde = Math.floor((W - total) / 2) + margen * celda;
+
+      ctx.fillStyle = "#000";
+      for (let f = 0; f < n; f++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(f, c)) ctx.fillRect(desde + c * celda, desde + f * celda, celda, celda);
+        }
+      }
+    }
+
+    $("url").addEventListener("input", dibujar);
+
+    $("descargar").onclick = () => {
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "qr-tienda.png";
+      a.click();
+    };
+    $("imprimir").onclick = () => window.print();
+
+    dibujar();
+  </script>
+</body>
+</html>

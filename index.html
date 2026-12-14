@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokémon TCG en venta</title>
+  <meta name="description" content="Producto sellado y cartas Pokémon TCG disponibles para venta. Pide por WhatsApp.">
+
+  <!--
+    VISTA PREVIA AL COMPARTIR EL ENLACE (WhatsApp, Facebook, Messenger, etc.)
+    IMPORTANTE: cambia TU-USUARIO y tienda-tcg por tu usuario y repositorio reales
+    de GitHub (o por tu dominio propio) en las 3 líneas que contienen TU-USUARIO
+    (og:url, og:image y twitter:image). Deben ser direcciones completas con https://
+  -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="Mi Tienda TCG">
+  <meta property="og:title" content="Pokémon TCG en venta · Mi Tienda TCG">
+  <meta property="og:description" content="Producto sellado y cartas disponibles. Mira el catálogo y pide por WhatsApp.">
+  <meta property="og:url" content="https://TU-USUARIO.github.io/tienda-tcg/">
+  <meta property="og:image" content="https://TU-USUARIO.github.io/tienda-tcg/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pokémon TCG en venta · Mi Tienda TCG">
+  <meta name="twitter:description" content="Producto sellado y cartas disponibles. Mira el catálogo y pide por WhatsApp.">
+  <meta name="twitter:image" content="https://TU-USUARIO.github.io/tienda-tcg/og-image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,600;1,9..144,800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="hoja">
+    <header>
+      <div class="wrap">
+        <p class="sobre">Catálogo · Pokémon TCG</p>
+        <h1 id="titulo"></h1>
+        <p id="eslogan"></p>
+        <span class="nota" id="nota"></span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="controles">
+        <input type="search" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto">
+        <div class="filtros" id="filtros"></div>
+      </div>
+      <section class="grid" id="grid"></section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <p>Precios en <span id="moneda"></span>. Disponibilidad sujeta a cambios; confirma por WhatsApp.</p>
+      <p>Pokémon y Pokémon TCG son marcas de sus respectivos dueños. Esta tienda es independiente y no está afiliada a ellos.</p>
+    </div>
+  </footer>
+
+  <script src="productos.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let categoriaActiva = "Todos";
+
+    // Textos generales
+    document.title = CONFIG.tienda + " · Pokémon TCG";
+    $("titulo").textContent = CONFIG.tienda;
+    $("eslogan").textContent = CONFIG.eslogan;
+    $("nota").textContent = CONFIG.notaEntrega;
+    $("moneda").textContent = CONFIG.moneda;
+
+    const dinero = new Intl.NumberFormat("es-MX", {
+      style: "currency", currency: CONFIG.moneda, maximumFractionDigits: 0,
+    });
+
+    // Filtros por categoría
+    const categorias = ["Todos", ...new Set(PRODUCTOS.map(p => p.categoria))];
+    function pintarFiltros() {
+      $("filtros").innerHTML = "";
+      categorias.forEach(cat => {
+        const b = document.createElement("button");
+        b.textContent = cat;
+        if (cat === categoriaActiva) b.classList.add("activo");
+        b.onclick = () => { categoriaActiva = cat; pintarFiltros(); pintar(); };
+        $("filtros").appendChild(b);
+      });
+    }
+
+    function enlaceWhatsApp(p) {
+      const msg = `Hola, me interesa: ${p.nombre} (${dinero.format(p.precio)}). ¿Sigue disponible?`;
+      return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function pintar() {
+      const q = $("buscar").value.trim().toLowerCase();
+      const lista = PRODUCTOS.filter(p =>
+        (categoriaActiva === "Todos" || p.categoria === categoriaActiva) &&
+        (p.nombre + " " + p.detalle + " " + p.categoria).toLowerCase().includes(q)
+      );
+
+      $("grid").innerHTML = "";
+      if (!lista.length) {
+        $("grid").innerHTML = '<p class="vacio">No encontramos productos con esa búsqueda.</p>';
+        return;
+      }
+
+      lista.forEach(p => {
+        const agotado = p.stock <= 0;
+        const poco = !agotado && p.stock <= 3;
+        const stockTxt = agotado ? "Agotado" : poco ? `Últimas ${p.stock} piezas` : "Disponible";
+        const stockCls = agotado ? "agotado" : poco ? "poco" : "";
+
+        const num = String(PRODUCTOS.indexOf(p) + 1).padStart(3, "0");
+
+        const card = document.createElement("article");
+        card.className = "card" + (agotado ? " sin-stock" : "");
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="num">No. ${num}</span>
+            <span class="cat">${p.categoria}</span>
+          </div>
+          <div class="foto">
+            ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy">` : "🎴"}
+            ${p.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : ""}
+          </div>
+          <div class="cuerpo">
+            <h3>${p.nombre}</h3>
+            <p class="detalle">${p.detalle || ""}</p>
+            <dl class="ficha">
+              <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
+              <div><dt>Stock</dt><dd class="stock ${stockCls}">${stockTxt}</dd></div>
+            </dl>
+            <a class="btn ${agotado ? "off" : ""}" href="${agotado ? "#" : enlaceWhatsApp(p)}" target="_blank" rel="noopener">
+              ${agotado ? "Agotado" : "Pedir por WhatsApp"}
+            </a>
+          </div>`;
+
+        // Si la imagen no carga, vuelve al recuadro genérico
+        const img = card.querySelector("img");
+        if (img) img.onerror = () => { img.replaceWith("🎴"); };
+
+        $("grid").appendChild(card);
+      });
+    }
+
+    $("buscar").addEventListener("input", pintar);
+    pintarFiltros();
+    pintar();
+  </script>
+</body>
+</html>

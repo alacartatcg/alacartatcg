@@ -1,0 +1,347 @@
+/* Estilo "cuaderno de coleccionista":
+   hoja de papel cuadriculado sobre un marco verde oscuro,
+   títulos serif en cursiva, etiquetas monoespaciadas y notas a mano. */
+:root {
+  --marco: #1e2b23;        /* verde oscuro alrededor de la hoja */
+  --bg: #f4f0e6;           /* papel */
+  --card: #fbf9f3;         /* ficha (un poco más clara que el papel) */
+  --cuadro: rgba(70, 80, 60, 0.075); /* líneas de la cuadrícula */
+  --text: #1b2a1f;         /* tinta */
+  --muted: #6d695f;
+  --line: #d9d2c2;
+  --accent: #a24f3f;       /* óxido: etiquetas y detalles */
+  --accent-dark: #85392b;
+  --ok: #2f6b45;
+  --warn: #a35d12;
+  --radius: 12px;
+
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mano: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--serif);
+  background: var(--marco);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 22px 22px 0;
+}
+
+/* La hoja de papel */
+.hoja {
+  max-width: 1180px;
+  margin: 0 auto;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--cuadro) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cuadro) 1px, transparent 1px);
+  background-size: 22px 22px;
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Etiqueta monoespaciada (estilo "ILLUSTRATOR", "RARITY") */
+.sobre,
+.cat,
+.num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+/* Encabezado */
+header {
+  padding: 48px 0 30px;
+  text-align: center;
+}
+header .sobre { margin: 0 auto 10px; }
+header h1 {
+  margin: 0 0 10px;
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+header p {
+  margin: 0 auto;
+  color: var(--muted);
+  max-width: 560px;
+  font-size: 1.05rem;
+}
+.nota {
+  display: inline-block;
+  margin-top: 16px;
+  font-family: var(--mano);
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--accent-dark);
+  text-decoration: none;
+  transform: rotate(-1.5deg);
+}
+.nota::before {
+  content: "";
+  display: inline-block;
+  width: 34px;
+  border-top: 1px solid var(--accent);
+  vertical-align: middle;
+  margin-right: 10px;
+}
+
+/* Controles */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 10px;
+  border-top: 1px solid var(--line);
+}
+.controles input[type="search"] {
+  flex: 1 1 240px;
+  max-width: 380px;
+  padding: 10px 16px;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  background: var(--card);
+  color: var(--text);
+}
+.controles input[type="search"]::placeholder { color: var(--muted); }
+.controles input[type="search"]:focus,
+.filtros button:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filtros button {
+  border: 1px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.filtros button:hover { background: rgba(27, 42, 31, 0.06); }
+.filtros button.activo {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Rejilla de productos */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 22px;
+  padding: 18px 0 56px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 8px 20px rgba(30, 43, 35, 0.06);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.card-top .num { color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.card-top .cat {
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Foto enmarcada, como carta dentro de su funda */
+.foto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(135deg, #ece6d7, #e0d8c5);
+  border: 6px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line), 0 6px 14px rgba(30, 43, 35, 0.12);
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  overflow: hidden;
+}
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.etiqueta {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-family: var(--mano);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-dark);
+  background: rgba(251, 249, 243, 0.92);
+  padding: 3px 10px 5px;
+  border-radius: 6px;
+  transform: rotate(4deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.cuerpo {
+  padding: 14px 2px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.cuerpo h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.detalle {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Ficha: etiqueta ——— valor */
+.ficha {
+  margin: auto 0 0;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ficha div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ficha dt {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.ficha dt::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--line);
+  transform: translateY(-3px);
+}
+.ficha dd { margin: 0; white-space: nowrap; }
+.precio {
+  font-size: 1.4rem;
+  font-style: italic;
+  font-weight: 800;
+}
+.stock {
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ok);
+}
+.stock.poco {
+  font-family: var(--mano);
+  font-style: normal;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--warn);
+}
+.stock.agotado { color: var(--muted); }
+
+.card.sin-stock .foto { filter: grayscale(0.8); opacity: 0.75; }
+.card.sin-stock .precio { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.btn {
+  margin-top: 14px;
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  background: var(--text);
+  color: var(--bg);
+  padding: 11px 14px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.btn:hover { background: var(--accent-dark); }
+.btn.off {
+  background: transparent;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.vacio {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--mano);
+  font-size: 1.5rem;
+  padding: 40px 0;
+}
+
+footer {
+  padding: 24px 0 32px;
+  color: rgba(244, 240, 230, 0.6);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+footer p { margin: 0.4em 0; }
+
+@media (max-width: 600px) {
+  body { padding: 10px 10px 0; }
+  .hoja { border-radius: 16px; }
+  .wrap { padding: 0 14px; }
+  header { padding: 34px 0 22px; }
+  .controles input[type="search"] { max-width: none; }
+}
