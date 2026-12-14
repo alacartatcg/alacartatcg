@@ -13,7 +13,7 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - `qr.html`: herramienta para generar e imprimir el QR de la tienda (descarga PNG o imprime tarjeta). Usa `qrcode.js`. Tiene `noindex`.
 - `qrcode.js`: librería `qrcode-generator` 2.0.4 (MIT, Kazuhiko Arase), copiada localmente a propósito para no depender de CDN.
 - `og-image.png`: imagen 1200x630 para la vista previa al compartir en WhatsApp/Facebook. Generada con HTML + Playwright en el mismo estilo de cuaderno; es un diseño genérico con marcador de nombre.
-- `scripts/csv_a_productos.py`: convierte el CSV del inventario (Google Sheets) en `productos.js`; conserva `CONFIG` y, por producto (nombre + expansión), la descripción, el contenido y las fotos ya escritas. Columnas opcionales: Imagen, Nuevo, Filtro, Descripción, Contenido, Fotos (listas separadas con `|`).
+- `scripts/csv_a_productos.py`: convierte el CSV del inventario (Google Sheets) en `productos.js`; conserva `CONFIG` y, por producto (nombre + expansión), la imagen, la descripción, el contenido y las fotos ya escritas. Agrupa el resultado con comentarios por expansión. Columnas opcionales: Imagen, Nuevo (solo los marcados con "si" salen como nuevos; no se conserva la marca anterior), Filtro, Descripción, Contenido, Fotos (listas separadas con `|`).
 - `NICE-TO-HAVES.md`: ideas pendientes y descartadas, con notas de qué archivos tocaría cada una.
 - `README.md`: instrucciones para el dueño (editar, publicar en Pages, vista previa, QR).
 
@@ -22,8 +22,8 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - Contacto: solo WhatsApp. Sin pagos en línea.
 - Carrito ("Tu pedido"): cada ficha tiene "Agregar al pedido" y luego un control − N + con tope en `stock`. Se guarda en `localStorage` (`tcg-carrito`) con clave `nombre|detalle` (no la posición), y al cargar se limpian productos que ya no existen y cantidades mayores al stock. Barra fija abajo + `<dialog>` con lista, total y "Enviar pedido por WhatsApp", que manda un solo mensaje con todas las líneas y el total.
 - Detalle de producto: ventana (`<dialog id="detalle">`) en la misma página, no una página aparte (se descartaron `producto.html` y páginas generadas por script para no añadir archivos ni paso de build). Se abre al tocar la ficha (título, foto o cualquier parte que no sea un botón) y cambia la URL a `#no-012` (el mismo número de la ficha), así se puede compartir una pieza y el botón "atrás" la cierra; abrir un enlace `#no-012` la abre directo. Muestra galería (`imagen` + `fotos`), `descripcion`, `contenido` ("Incluye"), precio/stock, "Agregar al pedido" y "Copiar enlace". Los textos de `descripcion` que terminan en "aquí." son marcadores: se ven en la tienda, pero no se mandan a Google (JSON-LD). Sin SEO por producto (no hay páginas separadas); si algún día se quiere, la opción es generar páginas con un script.
-- Imágenes: el dueño planea usar la foto oficial del producto como `imagen` y fotos reales en `fotos`. Las fotos no se incluyen en el repo hasta que las agregue él.
-- Orden: los agotados siempre van al final, con cualquier orden. El "No. 001" es la posición en `productos.js` y no cambia al ordenar.
+- Imágenes: carpeta `img/` con fotos en WebP (~800 px de ancho, <150 KB, con transparencia) y nombres cortos en minúsculas (`30th-upc-night.webp`). La foto oficial va en `imagen` y las reales en `fotos`. Los PNG originales (pesados, ~85 MB) están en `reference/originales/`, ignorada en `.gitignore`: no se suben. Para optimizar fotos nuevas se usa Pillow (`im.thumbnail((800, 1100))` y guardar WebP calidad 82). En `styles.css` las fotos usan `object-fit: contain` con `position: absolute; inset: 0` dentro del marco; con `height: 100%` el navegador recortaba las verticales. Varios productos aún no tienen foto (se ve 🎴).
+- Orden: "Destacados" (por defecto) pone primero los productos con `nuevo: true`, luego el orden de `productos.js`; las otras opciones son precio ↑/↓ (se quitó "Novedades primero" por ser igual). Los agotados siempre van al final, con cualquier orden. El "No. 001" es la posición en `productos.js` y no cambia al ordenar.
 - Catálogo: lista editable en `productos.js` (no HTML fijo).
 - Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock <= 3` muestra "Últimas N piezas" ("Última pieza" si es 1).
 - Sin imagen de producto se muestra un marcador 🎴; si una imagen falla al cargar, vuelve al marcador.
@@ -34,7 +34,7 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda `Mi Tienda TCG`, productos de ejemplo y textos "Nombre de la colección aquí".
 2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `canonical`, `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name`, `og:title` y el `<title>` con el nombre real. Lo mismo en `robots.txt` y `sitemap.xml`.
 3. `og-image.png`: el texto dice "Mi Tienda TCG"; regenerar o reemplazar cuando se defina el nombre real.
-4. Crear la carpeta `img/` con fotos reales de producto y referenciarlas en `productos.js` (`imagen: "img/archivo.jpg"`).
+4. Agregar las fotos que faltan (Mini Tin Greninja, Booster Blister, Micas ETB y varios Booster Bundle; el ETB Español de Delta Reign usa la foto en inglés) y referenciarlas en `productos.js`. Hay un `img/bundle_pitch.jpg` sin asignar.
 5. Publicar en GitHub Pages: repo público, rama `main`, carpeta raíz. URL esperada `https://USUARIO.github.io/NOMBRE-REPO/`.
 6. Después de publicar: abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
 7. Si WhatsApp/Facebook muestran una vista previa vieja, forzar la actualización con https://developers.facebook.com/tools/debug/ ("Volver a extraer").
@@ -46,7 +46,7 @@ Las ideas que se discutieron y no se implementaron (enlaces a redes, dominio pro
 ## Verificación hecha
 - Página probada con Playwright en escritorio (1100 px) y móvil (390 px), sin errores de consola.
 - Carrito, orden, "Solo disponibles" y JSON-LD probados con Playwright (incluye tope de stock, persistencia al recargar, limpieza de carrito viejo, agotados al final y mensaje de WhatsApp decodificado).
-- Detalle probado con Playwright en escritorio y móvil: abrir por título/foto, `#no-003` directo, atrás/adelante/Esc/fondo, galería con foto rota, agregar al pedido desde el detalle y copiar enlace. `scripts/csv_a_productos.py` probado conservando descripción, contenido y fotos.
+- Detalle probado con Playwright en escritorio y móvil: abrir por título/foto, `#no-003` directo, atrás/adelante/Esc/fondo, galería con foto rota, agregar al pedido desde el detalle y copiar enlace. `scripts/csv_a_productos.py` probado conservando imagen, descripción, contenido y fotos. Fotos completas (sin recorte) probadas con Playwright en el detalle; Playwright está en `~/.venvs/playwright` (usar `~/.venvs/playwright/bin/python`).
 - QR probado: se decodificó con OpenCV y coincidió con la URL de entrada.
 - No se pudo probar la vista previa real en WhatsApp/Facebook (requiere el sitio ya publicado).
 

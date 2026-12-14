@@ -1,6 +1,6 @@
 # Nice to haves (ideas pendientes, no implementadas)
 
-Ideas que se discutieron y quedaron fuera por ahora. Ya están hechos: carrito por WhatsApp, ordenar por precio/novedades, "Solo disponibles", SEO básico y detalle de producto con enlace directo y varias fotos (ver `CLAUDE.md`).
+Ideas que se discutieron y quedaron fuera por ahora. Ya están hechos: carrito por WhatsApp, ordenar por precio y nuevos primero, "Solo disponibles", SEO básico y detalle de producto con enlace directo y varias fotos (ver `CLAUDE.md`).
 Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend), estilo "cuaderno de coleccionista", textos en español de México.
 
 ## Para que te encuentren
@@ -13,6 +13,10 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 - **Importar y exportar CSV desde `admin.html`**: complementa `scripts/csv_a_productos.py`.
 - **Banner de aviso o promociones**, configurable en `CONFIG` (ej. "Envíos los viernes", "2 sobres por $X"). Es la alternativa recomendada a poner anuncios.
 - **Fecha de "actualizado el…"**, para que el cliente sepa que el stock está al día.
+
+## Fotos
+- **Mover la optimización de fotos a un script** (`scripts/`) para convertir los PNG de `reference/originales/` a WebP; hoy se hace a mano con Pillow.
+- **Fotos que faltan** de varios productos (ver `CLAUDE.md`).
 
 ## Pulido visual
 - Tarjetas más grandes.
