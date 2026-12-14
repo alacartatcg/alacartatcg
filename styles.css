@@ -244,9 +244,11 @@ header p {
   overflow: hidden;
 }
 .foto img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 .etiqueta {
@@ -648,7 +650,7 @@ body.con-pedido { padding-bottom: 92px; }
   cursor: pointer;
 }
 .miniaturas button[aria-current] { box-shadow: 0 0 0 2px var(--accent); }
-.miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.miniaturas img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .info-grande { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .info-grande h2 {
   margin: 0;

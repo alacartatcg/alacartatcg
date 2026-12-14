@@ -7,7 +7,7 @@ Uso:
 - Conserva intacto el bloque CONFIG de productos.js (solo reescribe PRODUCTOS).
 - Junta filas repetidas (mismo producto, expansión y precio) sumando la cantidad.
 - Ignora filas vacías, de totales o sin precio.
-- Conserva la descripción, el contenido y las fotos extra que ya tenga cada producto en productos.js
+- Conserva la imagen, la descripción, el contenido y las fotos extra que ya tenga cada producto en productos.js
   (se busca por nombre + expansión). Los productos nuevos reciben un marcador de descripción.
 - No publica costo, proveedor, ganancia ni ubicación.
 
@@ -94,7 +94,7 @@ def leer_detalles_existentes():
     resultado = {}
     for bloque in re.findall(r"\n  \{\n(.*?)\n  \},", texto[texto.index(MARCA):], re.S):
         campos = {}
-        for campo in ("nombre", "detalle") + CAMPOS_DETALLE:
+        for campo in ("nombre", "detalle", "imagen") + CAMPOS_DETALLE:
             m = re.search(rf"^    {campo}: (.*),$", bloque, re.M)
             if not m:
                 continue
@@ -104,7 +104,7 @@ def leer_detalles_existentes():
                 pass
         if "nombre" in campos:
             resultado[(campos["nombre"], campos.get("detalle", ""))] = {
-                c: campos[c] for c in CAMPOS_DETALLE if c in campos
+                c: campos[c] for c in ("imagen",) + CAMPOS_DETALLE if c in campos
             }
     return resultado
 
@@ -132,7 +132,7 @@ def construir(ruta_csv):
                 "categoria": fila.get("Filtro") or categoria_de(nombre, original),
                 "precio": entero_si_se_puede(precio),
                 "stock": 0,
-                "imagen": fila.get("Imagen", ""),
+                "imagen": fila.get("Imagen", "") or existentes.get((nombre, expansion), {}).get("imagen", ""),
                 "nuevo": verdadero(fila.get("Nuevo")),
             }
             previo = existentes.get((nombre, expansion), {})

@@ -58,7 +58,6 @@
             <option value="destacados">Destacados</option>
             <option value="precio-asc">Precio: menor a mayor</option>
             <option value="precio-desc">Precio: mayor a menor</option>
-            <option value="nuevos">Novedades primero</option>
           </select>
         </label>
         <label class="check">
@@ -273,10 +272,9 @@
 
     // ---------- Orden ----------
     const ORDENES = {
-      "destacados": () => 0,
+      "destacados": (a, b) => (b.nuevo ? 1 : 0) - (a.nuevo ? 1 : 0),
       "precio-asc": (a, b) => a.precio - b.precio,
       "precio-desc": (a, b) => b.precio - a.precio,
-      "nuevos": (a, b) => (b.nuevo ? 1 : 0) - (a.nuevo ? 1 : 0),
     };
 
     function pintar() {
