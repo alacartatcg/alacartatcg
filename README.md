@@ -2,8 +2,8 @@
 
 ## Cómo compran tus clientes
 1. Pulsan **Agregar al pedido** en cada producto que quieren (con − / + cambian la cantidad; no deja pedir más de tu stock).
-2. Abajo aparece **Tu pedido** con el total. Ahí pulsan **Enviar pedido por WhatsApp**.
-3. Te llega un solo mensaje con la lista, las cantidades y el total. Tú confirmas disponibilidad, entrega y pago.
+2. Abajo aparece **Tu pedido** con el total. Ahí pulsan **Pedir por WhatsApp**.
+3. Te llega un solo mensaje con la lista, las cantidades y el subtotal (el envío va como "por cotizar"). Tú confirmas disponibilidad, envío y pago.
 
 También pueden ordenar por precio o novedades y marcar **Solo disponibles**. Los agotados siempre salen al final.
 

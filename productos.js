@@ -6,11 +6,11 @@
 
 const CONFIG = {
   tienda: "A La Carta TCG",
-  eslogan: "Producto sellado y cartas Pokémon TCG disponibles para entrega inmediata",
+  eslogan: "Producto sellado y cartas Pokémon TCG disponibles",
   // Número de WhatsApp con código de país, sin + ni espacios (México: 52 + 10 dígitos)
   whatsapp: "5214411004314",
   moneda: "MXN",
-  notaEntrega: "Envíos a todo México · Entrega personal por acuerdo",
+  notaEntrega: "Envíos a todo México · Entrega personal por acuerdo (solo Querétaro)",
 };
 
 // Cada producto es un bloque entre llaves { }.
