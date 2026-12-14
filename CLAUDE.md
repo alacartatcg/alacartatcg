@@ -31,15 +31,17 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - Mantener todo estático y simple: no introducir frameworks ni paso de build salvo que el dueño lo pida.
 - No usar logos oficiales ni imágenes con derechos de autor de Pokémon. El pie de página aclara que la tienda es independiente.
 
+## Publicación
+Publicado el 2026-12-13 en GitHub Pages: repo público `alacartatcg/alacartatcg` (rama `main`, carpeta raíz), URL `https://alacartatcg.github.io/alacartatcg/`. `canonical`, Open Graph, `robots.txt` y `sitemap.xml` ya usan esa URL (en `README.md` y `qr.html` quedan `TU-USUARIO/tienda-tcg` como texto de ejemplo, a propósito). El WhatsApp ya está en `productos.js` (`5214411004314`) y se probó que abre el chat. Para subir cambios: `git push` (los cambios aparecen en 1 o 2 minutos).
+
+Git: este repo usa la cuenta `alacartatcg` y el correo noreply de GitHub (`368756686+alacartatcg@users.noreply.github.com`), configurados solo en este repo. No usar el correo del trabajo. Antes de hacer push, revisar con `gh auth status` que la cuenta activa sea `alacartatcg` (`gh auth switch --user alacartatcg`).
+
 ## Pendientes / placeholders que el dueño debe llenar
-1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda ya definido: `A La Carta TCG` (usuario de redes sugerido `alacartatcg.mx`; falta confirmar en IMPI). Quedan textos "Nombre de la colección aquí".
-2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `canonical`, `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name`, `og:title` y el `<title>` con el nombre real. Lo mismo en `robots.txt` y `sitemap.xml`.
-3. `og-image.png`: ya dice "A La Carta TCG".
-4. Fotos: ya todos los productos tienen foto. El ETB Español de Delta Reign usa la foto en inglés; si consigues la española, cámbiala en `productos.js`.
-5. Publicar en GitHub Pages: repo público, rama `main`, carpeta raíz. URL esperada `https://USUARIO.github.io/NOMBRE-REPO/`.
-6. Después de publicar: abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
-7. Si WhatsApp/Facebook muestran una vista previa vieja, forzar la actualización con https://developers.facebook.com/tools/debug/ ("Volver a extraer").
-8. Después de publicar: registrar el sitio en Google Search Console, enviar `sitemap.xml` y revisar los datos de producto con https://search.google.com/test/rich-results.
+1. `productos.js`: quedan textos "Nombre de la colección aquí". Usuario de redes sugerido `alacartatcg.mx` (falta confirmar en IMPI).
+2. Fotos: el ETB Español de Delta Reign usa la foto en inglés; si consigues la española, cámbiala en `productos.js`.
+3. Abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
+4. Forzar la vista previa de WhatsApp/Facebook en https://developers.facebook.com/tools/debug/ ("Volver a extraer").
+5. Registrar el sitio en Google Search Console, enviar `sitemap.xml` y revisar los datos de producto con https://search.google.com/test/rich-results.
 
 ## Ideas pendientes
 Las ideas que se discutieron y no se implementaron (enlaces a redes, dominio propio, enlace directo por producto, CSV en `admin.html`, banner de promociones, varias fotos, pulido visual) están en [`NICE-TO-HAVES.md`](NICE-TO-HAVES.md), junto con lo que se descartó (anuncios de terceros) y por qué. Al implementar una, quitarla de ese archivo.
