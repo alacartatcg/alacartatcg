@@ -1,5 +1,4 @@
-# Cambia TU-USUARIO y tienda-tcg por tu dirección real
 User-agent: *
 Allow: /
 
-Sitemap: https://TU-USUARIO.github.io/tienda-tcg/sitemap.xml
+Sitemap: https://alacartatcg.github.io/alacartatcg/sitemap.xml

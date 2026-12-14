@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Cambia TU-USUARIO y tienda-tcg por tu dirección real -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://TU-USUARIO.github.io/tienda-tcg/</loc>
+    <loc>https://alacartatcg.github.io/alacartatcg/</loc>
     <changefreq>weekly</changefreq>
   </url>
 </urlset>
