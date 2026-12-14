@@ -79,7 +79,8 @@
 
   <!-- Barra fija con el resumen del pedido (solo aparece si hay algo) -->
   <div class="barra-pedido" id="barra" hidden>
-    <p><span class="barra-titulo">Tu pedido</span> <span id="barra-resumen"></span></p>
+    <span class="barra-cuenta" id="barra-cuenta" aria-hidden="true"></span>
+    <p role="status"><span class="barra-titulo">Tu pedido</span> <span id="barra-resumen"></span></p>
     <button type="button" id="ver-pedido">Ver pedido</button>
   </div>
 
@@ -100,6 +101,11 @@
     </div>
   </dialog>
 
+  <!-- Detalle del producto (se abre al tocar una ficha; enlace #no-001) -->
+  <dialog id="detalle" aria-labelledby="detalle-titulo">
+    <div class="detalle-caja" id="detalle-caja"></div>
+  </dialog>
+
   <script src="productos.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -116,6 +122,19 @@
       style: "currency", currency: CONFIG.moneda, maximumFractionDigits: 0,
     });
     const nombreCompleto = (p) => p.nombre + (p.detalle ? " – " + p.detalle : "");
+    const numero = (i) => String(i + 1).padStart(3, "0");
+    function infoStock(p) {
+      const agotado = p.stock <= 0;
+      const poco = !agotado && p.stock <= 3;
+      return {
+        agotado,
+        txt: agotado ? "Agotado" : poco ? (p.stock === 1 ? "Última pieza" : `Últimas ${p.stock} piezas`) : "Disponible",
+        cls: agotado ? "agotado" : poco ? "poco" : "",
+      };
+    }
+    // Los textos "…aquí." de productos.js son marcadores: se ven en la tienda, pero no se mandan a Google.
+    const descripcionReal = (p) => (p.descripcion && !/aquí\.?\s*$/i.test(p.descripcion)) ? p.descripcion : "";
+    const fotosDe = (p) => [p.imagen, ...(p.fotos || [])].filter(Boolean);
 
     // ---------- Pedido (carrito) ----------
     // Se guarda en este navegador. La clave es nombre|detalle (no la posición),
@@ -124,6 +143,7 @@
     const clave = (p) => p.nombre + "|" + (p.detalle || "");
     const porClave = new Map(PRODUCTOS.map(p => [clave(p), p]));
 
+    let piezasPrevias = null;  // para animar la barra solo cuando cambia el pedido
     let carrito = {};
     try { carrito = JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || {}; } catch (e) { carrito = {}; }
     for (const k of Object.keys(carrito)) {
@@ -195,8 +215,9 @@
     }
 
     function actualizarAccion(p) {
-      const el = document.querySelector(`.card[data-i="${PRODUCTOS.indexOf(p)}"] .accion`);
-      if (el) repintar(el, htmlAccion(p));
+      const i = PRODUCTOS.indexOf(p);
+      // La ficha del catálogo y, si está abierto, el detalle del mismo producto
+      document.querySelectorAll(`[data-i="${i}"] .accion`).forEach(el => repintar(el, htmlAccion(p)));
     }
 
     function actualizarPedido() {
@@ -206,7 +227,17 @@
 
       $("barra").hidden = !piezas;
       document.body.classList.toggle("con-pedido", piezas > 0);
-      $("barra-resumen").textContent = `${piezas} ${piezas === 1 ? "pieza" : "piezas"} · ${dinero.format(total)}`;
+      $("barra-cuenta").textContent = piezas;
+      $("barra-resumen").innerHTML = `<span class="barra-total">${dinero.format(total)}</span><span class="barra-piezas"> · ${piezas === 1 ? "1 pieza" : piezas + " piezas"}</span>`;
+
+      // Aviso visual al agregar (no al cargar la página con un pedido guardado)
+      if (piezasPrevias !== null && piezas > 0 && piezas !== piezasPrevias) {
+        const barra = $("barra");
+        barra.classList.remove("entra", "salta");
+        void barra.offsetWidth;  // reinicia la animación
+        barra.classList.add(piezasPrevias === 0 ? "entra" : "salta");
+      }
+      piezasPrevias = piezas;
 
       repintar($("pedido-lista"), items.length
         ? items.map(({ p, n }) => `
@@ -267,13 +298,9 @@
       }
 
       lista.forEach(p => {
-        const agotado = p.stock <= 0;
-        const poco = !agotado && p.stock <= 3;
-        const stockTxt = agotado ? "Agotado" : poco ? (p.stock === 1 ? "Última pieza" : `Últimas ${p.stock} piezas`) : "Disponible";
-        const stockCls = agotado ? "agotado" : poco ? "poco" : "";
-
+        const { agotado, txt: stockTxt, cls: stockCls } = infoStock(p);
         const i = PRODUCTOS.indexOf(p);
-        const num = String(i + 1).padStart(3, "0");
+        const num = numero(i);
 
         const card = document.createElement("article");
         card.className = "card" + (agotado ? " sin-stock" : "");
@@ -288,7 +315,7 @@
             ${p.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : ""}
           </div>
           <div class="cuerpo">
-            <h3>${p.nombre}</h3>
+            <h3><a class="ver" href="#no-${num}">${p.nombre}</a></h3>
             <p class="detalle">${p.detalle || ""}</p>
             <dl class="ficha">
               <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
@@ -321,7 +348,12 @@
       else if (act === "menos") cambiar(p, -1);
       else if (act === "quitar") cambiar(p, -Infinity);
     }
-    $("grid").addEventListener("click", alClic);
+    $("grid").addEventListener("click", (e) => {
+      if (e.target.closest("button, a, .accion")) return alClic(e);
+      // Clic en cualquier otra parte de la ficha: abrir el detalle
+      const card = e.target.closest(".card");
+      if (card) location.hash = "#no-" + numero(Number(card.dataset.i));
+    });
     $("pedido-lista").addEventListener("click", alClic);
 
     const dialogo = $("pedido");
@@ -338,6 +370,100 @@
         actualizarPedido();
         dialogo.close();
       }
+    });
+
+    // ---------- Detalle del producto ----------
+    // Se abre con el enlace #no-001 (el mismo número de la ficha). Así se puede compartir
+    // una pieza específica y el botón "atrás" del celular cierra el detalle.
+    const detalle = $("detalle");
+    const caja = $("detalle-caja");
+    let empujado = false;  // true si el detalle se abrió con un clic (hay una entrada de historial propia)
+
+    const htmlFotoGrande = (p, src) =>
+      (src ? `<img src="${src}" alt="${p.nombre}">` : "🎴") +
+      (p.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : "");
+
+    function pintarDetalle(i) {
+      const p = PRODUCTOS[i];
+      const st = infoStock(p);
+      const fotos = fotosDe(p);
+      caja.dataset.i = i;
+      caja.innerHTML = `
+        <div class="pedido-cabeza">
+          <span class="num">No. ${numero(i)}</span>
+          <button type="button" class="cerrar" data-act="cerrar-detalle" aria-label="Cerrar">×</button>
+        </div>
+        <div class="detalle-cuerpo">
+          <div class="galeria">
+            <div class="foto grande" id="foto-grande">${htmlFotoGrande(p, fotos[0])}</div>
+            ${fotos.length > 1 ? `<div class="miniaturas">${fotos.map((f, k) => `
+              <button type="button" data-foto="${f}" aria-label="Ver foto ${k + 1}" ${k === 0 ? 'aria-current="true"' : ""}><img src="${f}" alt=""></button>`).join("")}
+            </div>` : ""}
+          </div>
+          <div class="info-grande">
+            <span class="cat">${p.categoria}</span>
+            <h2 id="detalle-titulo">${p.nombre}</h2>
+            ${p.detalle ? `<p class="detalle">${p.detalle}</p>` : ""}
+            ${p.descripcion ? `<p class="descripcion">${p.descripcion}</p>` : ""}
+            ${p.contenido && p.contenido.length ? `
+              <div class="incluye"><h3>Incluye</h3><ul>${p.contenido.map(c => `<li>${c}</li>`).join("")}</ul></div>` : ""}
+            <dl class="ficha">
+              <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
+              <div><dt>Stock</dt><dd class="stock ${st.cls}">${st.txt}</dd></div>
+            </dl>
+            <div class="accion">${htmlAccion(p)}</div>
+            <button type="button" class="copiar" data-act="copiar">Copiar enlace de este producto</button>
+          </div>
+        </div>`;
+    }
+
+    // Si una foto no carga: la grande vuelve al marcador y la miniatura se quita
+    caja.addEventListener("error", (e) => {
+      const img = e.target;
+      if (img.tagName !== "IMG") return;
+      const mini = img.closest("button[data-foto]");
+      if (mini) mini.remove(); else img.replaceWith("🎴");
+    }, true);
+
+    function desdeHash(porClic) {
+      const m = /^#no-(\d+)$/.exec(location.hash);
+      const i = m ? Number(m[1]) - 1 : -1;
+      if (PRODUCTOS[i]) {
+        if (!detalle.open) { empujado = !!porClic; detalle.showModal(); }
+        pintarDetalle(i);
+      } else if (detalle.open) {
+        detalle.close();
+      }
+    }
+    window.addEventListener("hashchange", () => desdeHash(true));
+
+    // Al cerrar (X, Esc o fondo) se quita #no-001 de la dirección
+    detalle.addEventListener("close", () => {
+      const eraEmpujado = empujado;
+      empujado = false;
+      if (!/^#no-\d+$/.test(location.hash)) return;  // se cerró con el botón "atrás"
+      if (eraEmpujado) history.back();
+      else history.replaceState(null, "", location.pathname + location.search);
+    });
+
+    detalle.addEventListener("click", (e) => {
+      if (e.target === detalle) return detalle.close();  // clic en el fondo
+      const foto = e.target.closest("button[data-foto]");
+      if (foto) {
+        $("foto-grande").innerHTML = htmlFotoGrande(PRODUCTOS[caja.dataset.i], foto.dataset.foto);
+        caja.querySelectorAll("button[data-foto]").forEach(b => b.toggleAttribute("aria-current", b === foto));
+        return;
+      }
+      const b = e.target.closest("button[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "cerrar-detalle") return detalle.close();
+      if (b.dataset.act === "copiar") {
+        const listo = () => { b.textContent = "¡Enlace copiado!"; setTimeout(() => { b.textContent = "Copiar enlace de este producto"; }, 2000); };
+        (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject())
+          .then(listo, () => prompt("Copia este enlace:", location.href));
+        return;
+      }
+      alClic(e);  // − / + del pedido
     });
 
     // ---------- Datos para buscadores (schema.org) ----------
@@ -367,9 +493,9 @@
               item: {
                 "@type": "Product",
                 name: nombreCompleto(p),
-                description: `${p.nombre}${p.detalle ? " de " + p.detalle : ""}. Pokémon TCG, ${p.categoria}.`,
+                description: descripcionReal(p) || `${p.nombre}${p.detalle ? " de " + p.detalle : ""}. Pokémon TCG, ${p.categoria}.`,
                 category: p.categoria,
-                ...(p.imagen ? { image: new URL(p.imagen, url).href } : {}),
+                ...(fotosDe(p).length ? { image: fotosDe(p).map(f => new URL(f, url).href) } : {}),
                 offers: {
                   "@type": "Offer",
                   price: p.precio,
@@ -393,6 +519,7 @@
     pintarFiltros();
     pintar();
     actualizarPedido();
+    desdeHash(false);  // si entran con un enlace #no-001, abrir ese producto
   </script>
 </body>
 </html>

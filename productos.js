@@ -18,6 +18,9 @@ const CONFIG = {
 //  - stock: cuántas piezas tienes (0 = "Agotado", el botón se desactiva)
 //  - imagen: ruta a tu foto, por ejemplo "img/etb-1.jpg". Si la dejas vacía se muestra un recuadro genérico.
 //  - nuevo: true muestra una etiqueta "Nuevo"
+//  - descripcion: texto que se ve al abrir el producto. Los textos que terminan en "aquí." son marcadores: reemplázalos.
+//  - contenido: lista de lo que incluye, por ejemplo ["9 sobres", "65 micas"]. Si queda vacía no se muestra.
+//  - fotos: fotos extra para la galería del producto (la de "imagen" va primero), por ejemplo ["img/etb-real-1.jpg"].
 const PRODUCTOS = [
   // ---------- Chaos Rising ----------
   {
@@ -28,6 +31,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Booster Blister",
@@ -37,6 +43,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Micas ETB",
@@ -46,6 +55,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
 
   // ---------- Ascended Heroes ----------
@@ -57,6 +69,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
 
   // ---------- Pitch Black ----------
@@ -68,6 +83,9 @@ const PRODUCTOS = [
     stock: 3,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Booster Bundle",
@@ -77,6 +95,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
 
   // ---------- 30th Anniversary ----------
@@ -88,6 +109,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Figure Collection Mew",
@@ -97,6 +121,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Figure Collection Mewtwo",
@@ -106,6 +133,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Binder Collection",
@@ -115,6 +145,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Booster Bundle",
@@ -124,6 +157,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Sylveon ex Box",
@@ -133,6 +169,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Poster Collection",
@@ -142,6 +181,9 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Tech Sticker Collection Lucario",
@@ -151,6 +193,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Mini Tin Greninja",
@@ -160,6 +205,9 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
   {
     nombre: "Mini Tin Lapras",
@@ -169,5 +217,8 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "",
     nuevo: false,
+    descripcion: "Descripción del producto aquí.",
+    contenido: [],
+    fotos: [],
   },
 ];

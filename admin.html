@@ -21,11 +21,12 @@
     /* Formularios */
     .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
     .campo label { display: block; font-family: var(--mono); font-weight: 500; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 6px; }
-    .campo input[type="text"], .campo input[type="number"] {
+    .campo input[type="text"], .campo input[type="number"], .campo textarea {
       width: 100%; padding: 9px 12px; font-family: var(--serif); font-size: 1rem; color: var(--text);
       border: 1px solid var(--line); border-radius: 10px; background: #fff;
     }
-    .campo input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .campo textarea { resize: vertical; }
+    .campo input:focus, .campo textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
     .campo .ayuda { color: var(--muted); font-size: 0.8rem; margin: 4px 0 0; }
     .check { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; }
 
@@ -208,6 +209,19 @@
           </div>
         </div>
         <label class="check ancho"><input type="checkbox" id="p-nuevo"> Mostrar etiqueta "Nuevo"</label>
+        <div class="campo ancho">
+          <label for="p-descripcion">Descripción</label>
+          <textarea id="p-descripcion" rows="3" placeholder="Texto que se ve al abrir el producto"></textarea>
+        </div>
+        <div class="campo ancho">
+          <label for="p-contenido">Incluye (uno por línea)</label>
+          <textarea id="p-contenido" rows="3" placeholder="9 sobres&#10;65 micas"></textarea>
+        </div>
+        <div class="campo ancho">
+          <label for="p-fotos">Fotos extra (una ruta por línea)</label>
+          <textarea id="p-fotos" rows="2" placeholder="img/etb-real-1.jpg"></textarea>
+          <p class="ayuda">Van en la galería después de la foto principal. Recuerda subirlas a la carpeta img/.</p>
+        </div>
       </div>
       <div class="pie-dialog">
         <button type="button" class="b" id="cancelar">Cancelar</button>
@@ -372,7 +386,7 @@
     const dlg = $("dialogo");
     function abrirDialogo(i) {
       editando = i;
-      const p = i >= 0 ? datos.productos[i] : { nombre: "", detalle: "", categoria: "", precio: "", stock: 1, imagen: "", nuevo: true };
+      const p = i >= 0 ? datos.productos[i] : { nombre: "", detalle: "", categoria: "", precio: "", stock: 1, imagen: "", nuevo: true, descripcion: "", contenido: [], fotos: [] };
       $("tituloDialogo").textContent = i >= 0 ? "Editar producto" : "Nuevo producto";
       $("p-nombre").value = p.nombre;
       $("p-detalle").value = p.detalle || "";
@@ -381,6 +395,9 @@
       $("p-stock").value = p.stock;
       $("p-imagen").value = p.imagen || "";
       $("p-nuevo").checked = !!p.nuevo;
+      $("p-descripcion").value = p.descripcion || "";
+      $("p-contenido").value = (p.contenido || []).join("\n");
+      $("p-fotos").value = (p.fotos || []).join("\n");
       $("categorias").innerHTML = [...new Set(datos.productos.map(x => x.categoria))].map(c => `<option value="${esc(c)}">`).join("");
       previsualizar();
       dlg.showModal();
@@ -406,6 +423,9 @@
     $("cancelar").onclick = () => dlg.close();
     $("agregar").onclick = () => abrirDialogo(-1);
 
+    // Un texto con una línea por elemento -> lista (sin líneas vacías)
+    const lineas = (t) => t.split("\n").map(x => x.trim()).filter(Boolean);
+
     $("formProd").addEventListener("submit", (e) => {
       const p = {
         nombre: $("p-nombre").value.trim(),
@@ -415,6 +435,9 @@
         stock: Math.max(0, Math.round(+$("p-stock").value || 0)),
         imagen: $("p-imagen").value.trim(),
         nuevo: $("p-nuevo").checked,
+        descripcion: $("p-descripcion").value.trim(),
+        contenido: lineas($("p-contenido").value),
+        fotos: lineas($("p-fotos").value),
       };
       if (!p.nombre || !p.categoria) { e.preventDefault(); return; }
       if (editando >= 0) datos.productos[editando] = p;
@@ -427,6 +450,7 @@
     // ---------- Generar productos.js ----------
     function generarArchivo() {
       const s = (v) => JSON.stringify(String(v ?? ""));
+      const lista = (a) => "[" + (a || []).map(s).join(", ") + "]";
       const c = datos.config;
       const prods = datos.productos.map(p => `  {
     nombre: ${s(p.nombre)},
@@ -436,6 +460,9 @@
     stock: ${+p.stock || 0},
     imagen: ${s(p.imagen)},
     nuevo: ${!!p.nuevo},
+    descripcion: ${s(p.descripcion)},
+    contenido: ${lista(p.contenido)},
+    fotos: ${lista(p.fotos)},
   },`).join("\n");
 
       return `// ============================================================
@@ -458,6 +485,9 @@ const CONFIG = {
 //  - stock: cuántas piezas tienes (0 = "Agotado", el botón se desactiva)
 //  - imagen: ruta a tu foto, por ejemplo "img/etb-1.jpg". Si la dejas vacía se muestra un recuadro genérico.
 //  - nuevo: true muestra una etiqueta "Nuevo"
+//  - descripcion: texto que se ve al abrir el producto. Los textos que terminan en "aquí." son marcadores: reemplázalos.
+//  - contenido: lista de lo que incluye, por ejemplo ["9 sobres", "65 micas"]. Si queda vacía no se muestra.
+//  - fotos: fotos extra para la galería del producto (la de "imagen" va primero), por ejemplo ["img/etb-real-1.jpg"].
 const PRODUCTOS = [
 ${prods}
 ];

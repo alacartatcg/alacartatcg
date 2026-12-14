@@ -7,6 +7,16 @@
 
 También pueden ordenar por precio o novedades y marcar **Solo disponibles**. Los agotados siempre salen al final.
 
+## Detalle de cada producto
+Al tocar un producto se abre una ventana con foto grande, descripción, lo que incluye, precio y stock. Cada producto tiene su enlace, por ejemplo `https://TU-USUARIO.github.io/tienda-tcg/#no-012` (el número es el "No." de la ficha). Dentro de la ventana está el botón **Copiar enlace de este producto** para compartirlo.
+
+Para llenarlo, en `admin.html` (o en `productos.js`) cada producto tiene:
+- **Descripción**: el texto de la ventana. Los que dicen "…aquí." son marcadores: cámbialos por el tuyo.
+- **Incluye**: una lista, por ejemplo `["9 sobres", "65 micas"]`. Si la dejas vacía no se muestra.
+- **Fotos extra**: tus fotos reales (`["img/etb-real-1.jpg", "img/etb-real-2.jpg"]`). La foto principal (`imagen`) sale primero y las demás aparecen como miniaturas.
+
+Ojo: si cambias el orden de los productos en `productos.js`, los enlaces `#no-012` apuntarán a otro producto.
+
 ## Cómo editar (fácil): panel de administración
 Abre **`admin.html`** (con doble clic en tu computadora, o en `https://TU-USUARIO.github.io/tienda-tcg/admin.html`).
 Ahí puedes agregar, editar, duplicar, borrar y ordenar productos, subir o bajar el stock con + / −, y cambiar los datos de la tienda.

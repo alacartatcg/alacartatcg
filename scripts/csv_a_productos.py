@@ -7,6 +7,8 @@ Uso:
 - Conserva intacto el bloque CONFIG de productos.js (solo reescribe PRODUCTOS).
 - Junta filas repetidas (mismo producto, expansión y precio) sumando la cantidad.
 - Ignora filas vacías, de totales o sin precio.
+- Conserva la descripción, el contenido y las fotos extra que ya tenga cada producto en productos.js
+  (se busca por nombre + expansión). Los productos nuevos reciben un marcador de descripción.
 - No publica costo, proveedor, ganancia ni ubicación.
 
 Columnas que usa:  Producto, Expansión, Cantidad, Precio Venta
@@ -14,6 +16,9 @@ Columnas opcionales que puedes agregar a tu hoja:
     Imagen  -> ruta de la foto, p. ej. img/etb-pitch-black.jpg
     Nuevo   -> "si" / "x" / "1" para mostrar la etiqueta "¡Nuevo!"
     Filtro  -> categoría del filtro de la tienda (si no, se deduce del nombre)
+    Descripción -> texto del detalle del producto (si no, se conserva el de productos.js)
+    Contenido   -> lo que incluye, separado con |   p. ej. 9 sobres | 65 micas
+    Fotos       -> fotos extra, separadas con |     p. ej. img/a.jpg | img/b.jpg
 """
 import csv
 import json
@@ -35,6 +40,8 @@ REGLAS_CATEGORIA = [
     (r"mini tin", "Mini Tins"),
 ]
 CATEGORIA_DEFECTO = "Colecciones"
+DESCRIPCION_DEFECTO = "Descripción del producto aquí."
+CAMPOS_DETALLE = ("descripcion", "contenido", "fotos")
 
 
 def numero(texto):
@@ -73,7 +80,41 @@ def leer_filas(ruta):
             yield {(k or "").strip(): (v or "").strip() for k, v in fila.items()}
 
 
+def leer_detalles_existentes():
+    """Lee descripcion/contenido/fotos del productos.js actual, por (nombre, detalle).
+
+    Solo entiende valores en formato JSON (comillas dobles), que es como los escriben
+    este script y admin.html. Si un valor no se entiende, simplemente se ignora.
+    """
+    if not SALIDA.is_file():
+        return {}
+    texto = SALIDA.read_text(encoding="utf-8")
+    if MARCA not in texto:
+        return {}
+    resultado = {}
+    for bloque in re.findall(r"\n  \{\n(.*?)\n  \},", texto[texto.index(MARCA):], re.S):
+        campos = {}
+        for campo in ("nombre", "detalle") + CAMPOS_DETALLE:
+            m = re.search(rf"^    {campo}: (.*),$", bloque, re.M)
+            if not m:
+                continue
+            try:
+                campos[campo] = json.loads(m.group(1))
+            except ValueError:
+                pass
+        if "nombre" in campos:
+            resultado[(campos["nombre"], campos.get("detalle", ""))] = {
+                c: campos[c] for c in CAMPOS_DETALLE if c in campos
+            }
+    return resultado
+
+
+def lista(texto):
+    return [x.strip() for x in (texto or "").split("|") if x.strip()]
+
+
 def construir(ruta_csv):
+    existentes = leer_detalles_existentes()
     grupos = {}  # (nombre, expansion, precio) -> dict
     for fila in leer_filas(ruta_csv):
         original = fila.get("Producto", "")
@@ -94,6 +135,10 @@ def construir(ruta_csv):
                 "imagen": fila.get("Imagen", ""),
                 "nuevo": verdadero(fila.get("Nuevo")),
             }
+            previo = existentes.get((nombre, expansion), {})
+            grupos[clave]["descripcion"] = fila.get("Descripción") or previo.get("descripcion", DESCRIPCION_DEFECTO)
+            grupos[clave]["contenido"] = lista(fila.get("Contenido")) or previo.get("contenido", [])
+            grupos[clave]["fotos"] = lista(fila.get("Fotos")) or previo.get("fotos", [])
         g = grupos[clave]
         g["stock"] += int(cantidad)
         g["imagen"] = g["imagen"] or fila.get("Imagen", "")
@@ -130,7 +175,7 @@ def escribir(productos):
             lineas.append(f"  // ---------- {p['detalle'] or 'Sin expansión'} ----------")
             expansion_previa = p["detalle"]
         lineas.append("  {")
-        for campo in ("nombre", "detalle", "categoria", "precio", "stock", "imagen", "nuevo"):
+        for campo in ("nombre", "detalle", "categoria", "precio", "stock", "imagen", "nuevo") + CAMPOS_DETALLE:
             lineas.append(f"    {campo}: {js(p[campo])},")
         lineas.append("  },")
     lineas.append("];")

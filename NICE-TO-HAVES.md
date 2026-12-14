@@ -1,12 +1,10 @@
 # Nice to haves (ideas pendientes, no implementadas)
 
-Ideas que se discutieron y quedaron fuera por ahora. Ya están hechos: carrito por WhatsApp, ordenar por precio/novedades, "Solo disponibles" y SEO básico (ver `CLAUDE.md`).
+Ideas que se discutieron y quedaron fuera por ahora. Ya están hechos: carrito por WhatsApp, ordenar por precio/novedades, "Solo disponibles", SEO básico y detalle de producto con enlace directo y varias fotos (ver `CLAUDE.md`).
 Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend), estilo "cuaderno de coleccionista", textos en español de México.
 
-## Para vender más
-- **Enlace directo por producto** (`#no-012`): compartir una carta o sobre específico por WhatsApp o Instagram.
-
 ## Para que te encuentren
+- **Páginas HTML reales por producto** (generadas con un script), para que cada producto salga en Google. Hoy el detalle es una ventana con `#no-012`, que Google no indexa por separado. Implica un paso de build, contrario a la regla de "solo editar `productos.js`".
 - **Enlaces a Instagram/TikTok** en el pie de página (probablemente como campos nuevos en `CONFIG`).
 - **Registrar el sitio en Google Search Console**: se hace después de publicar (también está en los pendientes de `CLAUDE.md`).
 - **Dominio propio**.
@@ -15,7 +13,6 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 - **Importar y exportar CSV desde `admin.html`**: complementa `scripts/csv_a_productos.py`.
 - **Banner de aviso o promociones**, configurable en `CONFIG` (ej. "Envíos los viernes", "2 sobres por $X"). Es la alternativa recomendada a poner anuncios.
 - **Fecha de "actualizado el…"**, para que el cliente sepa que el stock está al día.
-- **Varias fotos por producto**: útil para cartas graduadas o con detalles. Implica cambiar `imagen` por una lista, y actualizar `generarArchivo()`, el formulario de `admin.html` y `scripts/csv_a_productos.py`.
 
 ## Pulido visual
 - Tarjetas más grandes.
