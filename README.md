@@ -1,5 +1,12 @@
 # Tienda Pokémon TCG (página estática)
 
+## Cómo compran tus clientes
+1. Pulsan **Agregar al pedido** en cada producto que quieren (con − / + cambian la cantidad; no deja pedir más de tu stock).
+2. Abajo aparece **Tu pedido** con el total. Ahí pulsan **Enviar pedido por WhatsApp**.
+3. Te llega un solo mensaje con la lista, las cantidades y el total. Tú confirmas disponibilidad, entrega y pago.
+
+También pueden ordenar por precio o novedades y marcar **Solo disponibles**. Los agotados siempre salen al final.
+
 ## Cómo editar (fácil): panel de administración
 Abre **`admin.html`** (con doble clic en tu computadora, o en `https://TU-USUARIO.github.io/tienda-tcg/admin.html`).
 Ahí puedes agregar, editar, duplicar, borrar y ordenar productos, subir o bajar el stock con + / −, y cambiar los datos de la tienda.
@@ -16,13 +23,13 @@ Las fotos van en una carpeta `img/` (créala) y las referencias así: `imagen: "
 ## Cómo publicarla en GitHub Pages (gratis)
 1. Crea una cuenta en https://github.com si no tienes.
 2. Botón **New repository** → nombre, por ejemplo `tienda-tcg` → **Public** → Create.
-3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
+3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js`, `robots.txt`, `sitemap.xml` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
 4. Ve a **Settings → Pages**. En *Source* elige **Deploy from a branch**, rama **main**, carpeta **/ (root)** y guarda.
 5. En 1 o 2 minutos tu página estará en `https://TU-USUARIO.github.io/tienda-tcg/`.
 
 ## Vista previa al compartir el enlace (WhatsApp, Facebook)
-1. En `index.html`, cambia `TU-USUARIO` y `tienda-tcg` por los tuyos en las 3 líneas `og:url`, `og:image` y `twitter:image` (direcciones completas con `https://`).
-2. Cambia también el nombre de tu tienda en `og:site_name` y `og:title`.
+1. En `index.html`, cambia `TU-USUARIO` y `tienda-tcg` por los tuyos en las líneas `canonical`, `og:url`, `og:image` y `twitter:image` (direcciones completas con `https://`). Haz lo mismo en `robots.txt` y `sitemap.xml`.
+2. Cambia también el nombre de tu tienda en `<title>`, `og:site_name` y `og:title`.
 3. Sube `og-image.png` junto con los demás archivos. Puedes reemplazarla por una imagen tuya de 1200x630 con el mismo nombre.
 4. WhatsApp y Facebook guardan la vista previa en memoria. Si compartiste el enlace antes de este cambio, prueba en https://developers.facebook.com/tools/debug/ y pulsa "Volver a extraer" para actualizarla.
 
@@ -31,6 +38,12 @@ Las fotos van en una carpeta `img/` (créala) y las referencias así: `imagen: "
 2. Abre `https://TU-USUARIO.github.io/tienda-tcg/qr.html`. La dirección de tu página aparece sola.
 3. Pulsa **Descargar QR (PNG)** o **Imprimir tarjeta**.
 4. Prueba el QR con tu celular antes de imprimir muchos. Imprímelo de al menos 3 x 3 cm.
+
+## Aparecer en Google
+1. Ya publicada, entra a https://search.google.com/search-console y agrega tu página (opción **Prefijo de la URL**).
+2. En **Sitemaps** escribe `sitemap.xml` y envía.
+3. Opcional: prueba tu página en https://search.google.com/test/rich-results para ver que Google lee tus productos, precios y stock.
+Google tarda de unos días a unas semanas en mostrarla.
 
 ## Para actualizar después
 Abre `productos.js` en GitHub, pulsa el lápiz ✏️, cambia stock o precios y haz **Commit changes**. La página se actualiza sola en uno o dos minutos.

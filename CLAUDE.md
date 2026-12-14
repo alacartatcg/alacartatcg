@@ -5,41 +5,44 @@ Catálogo de producto Pokémon TCG en venta, pensado para publicarse en **GitHub
 El dueño es de México: idioma español (es-MX), moneda MXN, textos en español.
 
 ## Archivos
-- `index.html`: página principal. Renderiza el catálogo leyendo `productos.js`. Incluye buscador, filtros por categoría y metaetiquetas Open Graph/Twitter.
+- `index.html`: página principal. Renderiza el catálogo leyendo `productos.js`. Incluye buscador, filtros por categoría, orden (destacados, precio ↑/↓, novedades), casilla "Solo disponibles", carrito por WhatsApp, metaetiquetas Open Graph/Twitter, `canonical` y datos estructurados schema.org (JSON-LD `Store` + `ItemList` de `Product`, generados en JS desde `PRODUCTOS`).
+- `robots.txt` y `sitemap.xml`: para buscadores; usan la URL de marcador `TU-USUARIO`/`tienda-tcg`. `robots.txt` no bloquea `admin.html`/`qr.html` a propósito: tienen `noindex` y Google necesita poder leerlas para respetarlo.
 - `styles.css`: estilo "cuaderno de coleccionista" (ver Decisiones). Variables en `:root` (los nombres `--bg`, `--card`, `--text`, `--accent`, etc. también los usan `admin.html` y `qr.html`). Responsive, rejilla `auto-fill`. Las tres páginas envuelven encabezado y contenido en `<div class="hoja">`.
 - `productos.js`: **única fuente de datos**. `CONFIG` (tienda, eslogan, whatsapp, moneda, notaEntrega) y `PRODUCTOS` (nombre, detalle, categoria, precio, stock, imagen, nuevo). El dueño edita solo este archivo para cambiar precios/stock.
 - `admin.html`: panel para editar CONFIG y PRODUCTOS sin código (`noindex`). Lee `productos.js`, guarda un borrador en `localStorage` (`tcg-admin-borrador`) y genera un `productos.js` nuevo para descargar o copiar; no escribe en GitHub. Si se agregan campos a los productos, actualizar también `generarArchivo()` y el formulario del panel.
 - `qr.html`: herramienta para generar e imprimir el QR de la tienda (descarga PNG o imprime tarjeta). Usa `qrcode.js`. Tiene `noindex`.
 - `qrcode.js`: librería `qrcode-generator` 2.0.4 (MIT, Kazuhiko Arase), copiada localmente a propósito para no depender de CDN.
 - `og-image.png`: imagen 1200x630 para la vista previa al compartir en WhatsApp/Facebook. Generada con HTML + Playwright en el mismo estilo de cuaderno; es un diseño genérico con marcador de nombre.
+- `NICE-TO-HAVES.md`: ideas pendientes y descartadas, con notas de qué archivos tocaría cada una.
 - `README.md`: instrucciones para el dueño (editar, publicar en Pages, vista previa, QR).
 
 ## Decisiones tomadas
 - Estilo visual: "cuaderno de coleccionista", tomado de `reference/visual_style_reference.pdf` (panel "Poncho-wearing Pikachu"). Hoja de papel crema cuadriculada (`#f4f0e6`) sobre marco verde oscuro (`#1e2b23`), tinta `#1b2a1f`, etiquetas en óxido `#a24f3f`. Fuentes de Google Fonts (el dueño lo aprobó): Fraunces (títulos en cursiva gruesa y texto), IBM Plex Mono (etiquetas en mayúsculas, botones), Caveat (notas a mano: nota de entrega, "¡Nuevo!", "Últimas N piezas"). Cada producto es una ficha con "No. 001", foto enmarcada y filas etiqueta ——— valor (Precio, Stock). Sin texto decorativo en japonés (el dueño lo rechazó). Antes era claro y limpio con acento rojo.
-- Contacto: solo WhatsApp. Sin carrito ni pagos en línea.
+- Contacto: solo WhatsApp. Sin pagos en línea.
+- Carrito ("Tu pedido"): cada ficha tiene "Agregar al pedido" y luego un control − N + con tope en `stock`. Se guarda en `localStorage` (`tcg-carrito`) con clave `nombre|detalle` (no la posición), y al cargar se limpian productos que ya no existen y cantidades mayores al stock. Barra fija abajo + `<dialog>` con lista, total y "Enviar pedido por WhatsApp", que manda un solo mensaje con todas las líneas y el total.
+- Orden: los agotados siempre van al final, con cualquier orden. El "No. 001" es la posición en `productos.js` y no cambia al ordenar.
 - Catálogo: lista editable en `productos.js` (no HTML fijo).
-- Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock <= 3` muestra "Últimas N piezas".
+- Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock <= 3` muestra "Últimas N piezas" ("Última pieza" si es 1).
 - Sin imagen de producto se muestra un marcador 🎴; si una imagen falla al cargar, vuelve al marcador.
 - Mantener todo estático y simple: no introducir frameworks ni paso de build salvo que el dueño lo pida.
 - No usar logos oficiales ni imágenes con derechos de autor de Pokémon. El pie de página aclara que la tienda es independiente.
 
 ## Pendientes / placeholders que el dueño debe llenar
 1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda `Mi Tienda TCG`, productos de ejemplo y textos "Nombre de la colección aquí".
-2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name` y `og:title` con el nombre real.
+2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `canonical`, `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name`, `og:title` y el `<title>` con el nombre real. Lo mismo en `robots.txt` y `sitemap.xml`.
 3. `og-image.png`: el texto dice "Mi Tienda TCG"; regenerar o reemplazar cuando se defina el nombre real.
 4. Crear la carpeta `img/` con fotos reales de producto y referenciarlas en `productos.js` (`imagen: "img/archivo.jpg"`).
 5. Publicar en GitHub Pages: repo público, rama `main`, carpeta raíz. URL esperada `https://USUARIO.github.io/NOMBRE-REPO/`.
 6. Después de publicar: abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
 7. Si WhatsApp/Facebook muestran una vista previa vieja, forzar la actualización con https://developers.facebook.com/tools/debug/ ("Volver a extraer").
+8. Después de publicar: registrar el sitio en Google Search Console, enviar `sitemap.xml` y revisar los datos de producto con https://search.google.com/test/rich-results.
 
-## Ideas pendientes que se discutieron (no implementadas)
-- Enlaces a Instagram/TikTok en la página.
-- Dominio propio.
-- Registrar el sitio en Google Search Console y mejorar título/descripción para SEO ("Pokémon TCG en venta México").
-- Posibles mejoras: banner de aviso, tarjetas más grandes, color de botón distinto.
+## Ideas pendientes
+Las ideas que se discutieron y no se implementaron (enlaces a redes, dominio propio, enlace directo por producto, CSV en `admin.html`, banner de promociones, varias fotos, pulido visual) están en [`NICE-TO-HAVES.md`](NICE-TO-HAVES.md), junto con lo que se descartó (anuncios de terceros) y por qué. Al implementar una, quitarla de ese archivo.
 
 ## Verificación hecha
 - Página probada con Playwright en escritorio (1100 px) y móvil (390 px), sin errores de consola.
+- Carrito, orden, "Solo disponibles" y JSON-LD probados con Playwright (incluye tope de stock, persistencia al recargar, limpieza de carrito viejo, agotados al final y mensaje de WhatsApp decodificado).
 - QR probado: se decodificó con OpenCV y coincidió con la URL de entrada.
 - No se pudo probar la vista previa real en WhatsApp/Facebook (requiere el sitio ya publicado).
 

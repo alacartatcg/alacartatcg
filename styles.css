@@ -126,7 +126,12 @@ header p {
 .controles input[type="search"]::placeholder { color: var(--muted); }
 .controles input[type="search"]:focus,
 .filtros button:focus-visible,
-.btn:focus-visible {
+.btn:focus-visible,
+.orden select:focus-visible,
+.check input:focus-visible,
+.cantidad button:focus-visible,
+.barra-pedido button:focus-visible,
+.pedido-caja button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -151,6 +156,45 @@ header p {
 .filtros button.activo {
   background: var(--text);
   color: var(--bg);
+}
+
+/* Ordenar y "Solo disponibles" */
+.controles-2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+  padding: 4px 0 6px;
+}
+.orden,
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  cursor: pointer;
+}
+.orden select {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.check { color: var(--text); }
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--text);
+  cursor: pointer;
 }
 
 /* Rejilla de productos */
@@ -311,6 +355,11 @@ header p {
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+button.btn {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
 .btn:hover { background: var(--accent-dark); }
 .btn.off {
   background: transparent;
@@ -318,6 +367,204 @@ header p {
   color: var(--muted);
   pointer-events: none;
 }
+
+/* Control − N + */
+.accion { margin-top: 14px; }
+.accion .btn { margin-top: 0; }
+.cantidad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--card);
+}
+.cantidad button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.cantidad button:hover { background: var(--accent-dark); }
+.cantidad button:disabled {
+  background: transparent;
+  color: var(--line);
+  border: 1px dashed var(--line);
+  cursor: not-allowed;
+}
+.cantidad .n {
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.2rem;
+  min-width: 2ch;
+  text-align: center;
+}
+.en-pedido {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--mano);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--ok);
+}
+
+/* Barra fija del pedido */
+body.con-pedido { padding-bottom: 84px; }
+.barra-pedido {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 20px;
+  background: var(--marco);
+  color: var(--bg);
+  border: 1px solid rgba(244, 240, 230, 0.25);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+.barra-pedido[hidden] { display: none; }
+.barra-pedido p {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+#barra-resumen { white-space: nowrap; }
+.barra-titulo {
+  font-family: var(--mano);
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  margin-right: 6px;
+}
+.barra-pedido button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.barra-pedido button:hover { background: #fff; }
+
+/* Panel del pedido */
+#pedido {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100% - 40px);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+#pedido::backdrop { background: rgba(20, 30, 24, 0.6); }
+.pedido-caja { padding: 22px 22px 18px; }
+.pedido-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.pedido-cabeza h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 800;
+}
+.cerrar {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pedido-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pedido-lista li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.pedido-lista li.vacio { display: block; border: 0; padding: 30px 0; }
+.pedido-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pedido-info strong { font-style: italic; font-weight: 800; line-height: 1.15; }
+.pedido-lista .cantidad { gap: 4px; }
+.pedido-lista .cantidad button { width: 30px; height: 30px; font-size: 1rem; }
+.subtotal {
+  font-style: italic;
+  font-weight: 800;
+  min-width: 5ch;
+  text-align: right;
+}
+.quitar,
+.vaciar {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pedido-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 14px 0 0;
+}
+.pedido-total span {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.pedido-total strong { font-size: 1.6rem; font-style: italic; font-weight: 800; }
+.pedido-nota {
+  margin: 10px 0 4px;
+  text-align: center;
+  font-family: var(--mano);
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: var(--accent-dark);
+}
+.vaciar { display: block; margin: 8px auto 0; }
 
 .vacio {
   grid-column: 1 / -1;
@@ -344,4 +591,13 @@ footer p { margin: 0.4em 0; }
   .wrap { padding: 0 14px; }
   header { padding: 34px 0 22px; }
   .controles input[type="search"] { max-width: none; }
+  .pedido-caja { padding: 18px 16px 14px; }
+  .barra-pedido { padding-left: 16px; }
+  .barra-titulo { font-size: 1.15rem; margin-right: 2px; }
+  .barra-pedido button { padding: 10px 14px; }
+  .pedido-lista li { grid-template-columns: 1fr auto; }
+  .pedido-lista li { row-gap: 6px; }
+  .pedido-info { grid-row: 1 / span 2; }
+  .pedido-lista .cantidad { grid-column: 2; grid-row: 1; }
+  .pedido-lista .subtotal { grid-column: 2; grid-row: 2; }
 }

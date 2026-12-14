@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pokémon TCG en venta</title>
-  <meta name="description" content="Producto sellado y cartas Pokémon TCG disponibles para venta. Pide por WhatsApp.">
+  <title>Pokémon TCG en venta en México · Mi Tienda TCG</title>
+  <meta name="description" content="Producto sellado Pokémon TCG en venta en México: Elite Trainer Box, blisters, booster bundles, colecciones y accesorios. Envíos a todo México. Arma tu pedido y pide por WhatsApp.">
 
   <!--
     VISTA PREVIA AL COMPARTIR EL ENLACE (WhatsApp, Facebook, Messenger, etc.)
     IMPORTANTE: cambia TU-USUARIO y tienda-tcg por tu usuario y repositorio reales
-    de GitHub (o por tu dominio propio) en las 3 líneas que contienen TU-USUARIO
-    (og:url, og:image y twitter:image). Deben ser direcciones completas con https://
+    de GitHub (o por tu dominio propio) en todas las líneas que contienen TU-USUARIO
+    (og:url, og:image y twitter:image) y en la línea canonical de abajo.
+    Deben ser direcciones completas con https://
+    Cambia lo mismo en robots.txt y sitemap.xml.
   -->
+  <link rel="canonical" href="https://TU-USUARIO.github.io/tienda-tcg/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_MX">
   <meta property="og:site_name" content="Mi Tienda TCG">
@@ -48,6 +51,21 @@
         <input type="search" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto">
         <div class="filtros" id="filtros"></div>
       </div>
+      <div class="controles-2">
+        <label class="orden">
+          <span>Ordenar</span>
+          <select id="orden">
+            <option value="destacados">Destacados</option>
+            <option value="precio-asc">Precio: menor a mayor</option>
+            <option value="precio-desc">Precio: mayor a menor</option>
+            <option value="nuevos">Novedades primero</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="disponibles">
+          <span>Solo disponibles</span>
+        </label>
+      </div>
       <section class="grid" id="grid"></section>
     </main>
   </div>
@@ -59,13 +77,36 @@
     </div>
   </footer>
 
+  <!-- Barra fija con el resumen del pedido (solo aparece si hay algo) -->
+  <div class="barra-pedido" id="barra" hidden>
+    <p><span class="barra-titulo">Tu pedido</span> <span id="barra-resumen"></span></p>
+    <button type="button" id="ver-pedido">Ver pedido</button>
+  </div>
+
+  <!-- Panel del pedido -->
+  <dialog id="pedido" aria-labelledby="pedido-titulo">
+    <div class="pedido-caja">
+      <div class="pedido-cabeza">
+        <h2 id="pedido-titulo">Tu pedido</h2>
+        <button type="button" class="cerrar" data-act="cerrar" aria-label="Cerrar">×</button>
+      </div>
+      <ul class="pedido-lista" id="pedido-lista"></ul>
+      <div id="pedido-pie">
+        <p class="pedido-total"><span>Total</span><strong id="pedido-total"></strong></p>
+        <a class="btn" id="enviar" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+        <p class="pedido-nota">Te confirmamos disponibilidad, entrega y forma de pago por WhatsApp.</p>
+        <button type="button" class="vaciar" data-act="vaciar">Vaciar pedido</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="productos.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     let categoriaActiva = "Todos";
 
     // Textos generales
-    document.title = CONFIG.tienda + " · Pokémon TCG";
+    document.title = "Pokémon TCG en venta en México · " + CONFIG.tienda;
     $("titulo").textContent = CONFIG.tienda;
     $("eslogan").textContent = CONFIG.eslogan;
     $("nota").textContent = CONFIG.notaEntrega;
@@ -74,8 +115,119 @@
     const dinero = new Intl.NumberFormat("es-MX", {
       style: "currency", currency: CONFIG.moneda, maximumFractionDigits: 0,
     });
+    const nombreCompleto = (p) => p.nombre + (p.detalle ? " – " + p.detalle : "");
 
-    // Filtros por categoría
+    // ---------- Pedido (carrito) ----------
+    // Se guarda en este navegador. La clave es nombre|detalle (no la posición),
+    // así sigue sirviendo aunque se reordenen los productos.
+    const CLAVE_CARRITO = "tcg-carrito";
+    const clave = (p) => p.nombre + "|" + (p.detalle || "");
+    const porClave = new Map(PRODUCTOS.map(p => [clave(p), p]));
+
+    let carrito = {};
+    try { carrito = JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || {}; } catch (e) { carrito = {}; }
+    for (const k of Object.keys(carrito)) {
+      const p = porClave.get(k);
+      const n = p ? Math.min(Math.floor(Number(carrito[k]) || 0), p.stock) : 0;
+      if (n > 0) carrito[k] = n; else delete carrito[k];
+    }
+    guardarCarrito();
+
+    function guardarCarrito() {
+      try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito)); } catch (e) { /* modo privado */ }
+    }
+
+    function itemsCarrito() {
+      return Object.keys(carrito).map(k => ({ p: porClave.get(k), n: carrito[k] }));
+    }
+
+    function cambiar(p, delta) {
+      const k = clave(p);
+      const n = Math.max(0, Math.min((carrito[k] || 0) + delta, p.stock));
+      if (n) carrito[k] = n; else delete carrito[k];
+      guardarCarrito();
+      actualizarAccion(p);
+      actualizarPedido();
+    }
+
+    function enlaceWhatsApp(mensaje) {
+      return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensaje)}`;
+    }
+
+    function mensajePedido() {
+      const items = itemsCarrito();
+      const total = items.reduce((s, { p, n }) => s + p.precio * n, 0);
+      const lineas = items.map(({ p, n }) => n > 1
+        ? `• ${n} x ${nombreCompleto(p)} (${dinero.format(p.precio)} c/u) = ${dinero.format(p.precio * n)}`
+        : `• 1 x ${nombreCompleto(p)} (${dinero.format(p.precio)})`);
+      return ["Hola, quiero hacer este pedido:", ...lineas,
+        `Total: ${dinero.format(total)} ${CONFIG.moneda}`, "¿Siguen disponibles?"].join("\n");
+    }
+
+    // Controles − N + (en la ficha y en el panel)
+    function htmlCantidad(p, n) {
+      const tope = n >= p.stock;
+      return `
+        <div class="cantidad" role="group" aria-label="Cantidad de ${nombreCompleto(p)}">
+          <button type="button" data-act="menos" aria-label="Quitar uno">−</button>
+          <span class="n">${n}</span>
+          <button type="button" data-act="mas" aria-label="Agregar uno" ${tope ? 'disabled title="No hay más piezas"' : ""}>+</button>
+        </div>`;
+    }
+
+    function htmlAccion(p) {
+      if (p.stock <= 0) return '<span class="btn off">Agotado</span>';
+      const n = carrito[clave(p)] || 0;
+      if (!n) return '<button type="button" class="btn" data-act="mas">Agregar al pedido</button>';
+      return `${htmlCantidad(p, n)}<p class="en-pedido">En tu pedido</p>`;
+    }
+
+    // Repinta un contenedor sin perder el foco del teclado
+    function repintar(el, html, respaldo) {
+      const activo = document.activeElement;
+      const act = el.contains(activo) ? activo.dataset.act : null;
+      const fila = act && activo.closest("[data-i]") ? activo.closest("[data-i]").dataset.i : null;
+      el.innerHTML = html;
+      if (!act) return;
+      const sel = (fila !== null && el.querySelector(`[data-i="${fila}"]`) ? `[data-i="${fila}"] ` : "") + `[data-act="${act}"]:not([disabled])`;
+      const destino = el.querySelector(sel) || el.querySelector("button:not([disabled])") || respaldo;
+      if (destino) destino.focus();
+    }
+
+    function actualizarAccion(p) {
+      const el = document.querySelector(`.card[data-i="${PRODUCTOS.indexOf(p)}"] .accion`);
+      if (el) repintar(el, htmlAccion(p));
+    }
+
+    function actualizarPedido() {
+      const items = itemsCarrito();
+      const piezas = items.reduce((s, { n }) => s + n, 0);
+      const total = items.reduce((s, { p, n }) => s + p.precio * n, 0);
+
+      $("barra").hidden = !piezas;
+      document.body.classList.toggle("con-pedido", piezas > 0);
+      $("barra-resumen").textContent = `${piezas} ${piezas === 1 ? "pieza" : "piezas"} · ${dinero.format(total)}`;
+
+      repintar($("pedido-lista"), items.length
+        ? items.map(({ p, n }) => `
+            <li data-i="${PRODUCTOS.indexOf(p)}">
+              <div class="pedido-info">
+                <strong>${p.nombre}</strong>
+                ${p.detalle ? `<span class="detalle">${p.detalle}</span>` : ""}
+                <button type="button" class="quitar" data-act="quitar">Quitar</button>
+              </div>
+              ${htmlCantidad(p, n)}
+              <span class="subtotal">${dinero.format(p.precio * n)}</span>
+            </li>`).join("")
+        : '<li class="vacio">Tu pedido está vacío.</li>',
+        document.querySelector("#pedido .cerrar"));
+
+      $("pedido-pie").hidden = !items.length;
+      $("pedido-total").textContent = `${dinero.format(total)} ${CONFIG.moneda}`;
+      $("enviar").href = enlaceWhatsApp(mensajePedido());
+    }
+
+    // ---------- Filtros por categoría ----------
     const categorias = ["Todos", ...new Set(PRODUCTOS.map(p => p.categoria))];
     function pintarFiltros() {
       $("filtros").innerHTML = "";
@@ -88,34 +240,44 @@
       });
     }
 
-    function enlaceWhatsApp(p) {
-      const msg = `Hola, me interesa: ${p.nombre}${p.detalle ? " – " + p.detalle : ""} (${dinero.format(p.precio)}). ¿Sigue disponible?`;
-      return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
-    }
+    // ---------- Orden ----------
+    const ORDENES = {
+      "destacados": () => 0,
+      "precio-asc": (a, b) => a.precio - b.precio,
+      "precio-desc": (a, b) => b.precio - a.precio,
+      "nuevos": (a, b) => (b.nuevo ? 1 : 0) - (a.nuevo ? 1 : 0),
+    };
 
     function pintar() {
       const q = $("buscar").value.trim().toLowerCase();
+      const soloDisponibles = $("disponibles").checked;
+      const cmp = ORDENES[$("orden").value] || ORDENES.destacados;
+
       const lista = PRODUCTOS.filter(p =>
         (categoriaActiva === "Todos" || p.categoria === categoriaActiva) &&
+        (!soloDisponibles || p.stock > 0) &&
         (p.nombre + " " + p.detalle + " " + p.categoria).toLowerCase().includes(q)
-      );
+      // Los agotados siempre van al final
+      ).sort((a, b) => ((a.stock <= 0) - (b.stock <= 0)) || cmp(a, b));
 
       $("grid").innerHTML = "";
       if (!lista.length) {
-        $("grid").innerHTML = '<p class="vacio">No encontramos productos con esa búsqueda.</p>';
+        $("grid").innerHTML = '<p class="vacio">No encontramos productos con esos filtros.</p>';
         return;
       }
 
       lista.forEach(p => {
         const agotado = p.stock <= 0;
         const poco = !agotado && p.stock <= 3;
-        const stockTxt = agotado ? "Agotado" : poco ? `Últimas ${p.stock} piezas` : "Disponible";
+        const stockTxt = agotado ? "Agotado" : poco ? (p.stock === 1 ? "Última pieza" : `Últimas ${p.stock} piezas`) : "Disponible";
         const stockCls = agotado ? "agotado" : poco ? "poco" : "";
 
-        const num = String(PRODUCTOS.indexOf(p) + 1).padStart(3, "0");
+        const i = PRODUCTOS.indexOf(p);
+        const num = String(i + 1).padStart(3, "0");
 
         const card = document.createElement("article");
         card.className = "card" + (agotado ? " sin-stock" : "");
+        card.dataset.i = i;
         card.innerHTML = `
           <div class="card-top">
             <span class="num">No. ${num}</span>
@@ -132,9 +294,7 @@
               <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
               <div><dt>Stock</dt><dd class="stock ${stockCls}">${stockTxt}</dd></div>
             </dl>
-            <a class="btn ${agotado ? "off" : ""}" href="${agotado ? "#" : enlaceWhatsApp(p)}" target="_blank" rel="noopener">
-              ${agotado ? "Agotado" : "Pedir por WhatsApp"}
-            </a>
+            <div class="accion">${htmlAccion(p)}</div>
           </div>`;
 
         // Si la imagen no carga, vuelve al recuadro genérico
@@ -145,9 +305,94 @@
       });
     }
 
+    // ---------- Eventos ----------
     $("buscar").addEventListener("input", pintar);
+    $("orden").addEventListener("change", pintar);
+    $("disponibles").addEventListener("change", pintar);
+
+    // Botones de las fichas y del panel (− + Quitar)
+    function alClic(e) {
+      const b = e.target.closest("button[data-act]");
+      const fila = b && b.closest("[data-i]");
+      if (!fila) return;
+      const p = PRODUCTOS[fila.dataset.i];
+      const act = b.dataset.act;
+      if (act === "mas") cambiar(p, 1);
+      else if (act === "menos") cambiar(p, -1);
+      else if (act === "quitar") cambiar(p, -Infinity);
+    }
+    $("grid").addEventListener("click", alClic);
+    $("pedido-lista").addEventListener("click", alClic);
+
+    const dialogo = $("pedido");
+    $("ver-pedido").addEventListener("click", () => dialogo.showModal());
+    dialogo.addEventListener("click", (e) => {
+      if (e.target === dialogo) dialogo.close();  // clic en el fondo
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "cerrar") dialogo.close();
+      if (act === "vaciar" && confirm("¿Vaciar tu pedido?")) {
+        const items = itemsCarrito();
+        carrito = {};
+        guardarCarrito();
+        items.forEach(({ p }) => actualizarAccion(p));
+        actualizarPedido();
+        dialogo.close();
+      }
+    });
+
+    // ---------- Datos para buscadores (schema.org) ----------
+    // Se generan solos desde productos.js para que Google vea precios y stock al día.
+    (function datosEstructurados() {
+      const url = location.href.split(/[?#]/)[0];
+      const datos = {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Store",
+            "@id": url + "#tienda",
+            name: CONFIG.tienda,
+            description: CONFIG.eslogan,
+            url,
+            image: new URL("og-image.png", url).href,
+            telephone: "+" + CONFIG.whatsapp,
+            currenciesAccepted: CONFIG.moneda,
+            areaServed: { "@type": "Country", name: "México" },
+          },
+          {
+            "@type": "ItemList",
+            name: "Catálogo de " + CONFIG.tienda,
+            itemListElement: PRODUCTOS.map((p, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              item: {
+                "@type": "Product",
+                name: nombreCompleto(p),
+                description: `${p.nombre}${p.detalle ? " de " + p.detalle : ""}. Pokémon TCG, ${p.categoria}.`,
+                category: p.categoria,
+                ...(p.imagen ? { image: new URL(p.imagen, url).href } : {}),
+                offers: {
+                  "@type": "Offer",
+                  price: p.precio,
+                  priceCurrency: CONFIG.moneda,
+                  availability: "https://schema.org/" + (p.stock > 0 ? "InStock" : "OutOfStock"),
+                  itemCondition: "https://schema.org/NewCondition",
+                  url,
+                  seller: { "@id": url + "#tienda" },
+                },
+              },
+            })),
+          },
+        ],
+      };
+      const s = document.createElement("script");
+      s.type = "application/ld+json";
+      s.textContent = JSON.stringify(datos);
+      document.head.appendChild(s);
+    })();
+
     pintarFiltros();
     pintar();
+    actualizarPedido();
   </script>
 </body>
 </html>
