@@ -31,9 +31,9 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - No usar logos oficiales ni imágenes con derechos de autor de Pokémon. El pie de página aclara que la tienda es independiente.
 
 ## Pendientes / placeholders que el dueño debe llenar
-1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda `Mi Tienda TCG`, productos de ejemplo y textos "Nombre de la colección aquí".
+1. `productos.js`: `whatsapp` está como `521XXXXXXXXXX` (formato: 52 + 10 dígitos, sin + ni espacios, con el 1 para móviles). Nombre de tienda ya definido: `A La Carta TCG` (usuario de redes sugerido `alacartatcg.mx`; falta confirmar en IMPI). Quedan textos "Nombre de la colección aquí".
 2. `index.html` (bloque Open Graph): reemplazar `TU-USUARIO` y `tienda-tcg` en `canonical`, `og:url`, `og:image` y `twitter:image` por la URL real. Deben ser URLs absolutas con `https://`. Actualizar también `og:site_name`, `og:title` y el `<title>` con el nombre real. Lo mismo en `robots.txt` y `sitemap.xml`.
-3. `og-image.png`: el texto dice "Mi Tienda TCG"; regenerar o reemplazar cuando se defina el nombre real.
+3. `og-image.png`: ya dice "A La Carta TCG".
 4. Agregar las fotos que faltan (Mini Tin Greninja, Booster Blister, Micas ETB y varios Booster Bundle; el ETB Español de Delta Reign usa la foto en inglés) y referenciarlas en `productos.js`. Hay un `img/bundle_pitch.jpg` sin asignar.
 5. Publicar en GitHub Pages: repo público, rama `main`, carpeta raíz. URL esperada `https://USUARIO.github.io/NOMBRE-REPO/`.
 6. Después de publicar: abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).

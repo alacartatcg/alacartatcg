@@ -5,7 +5,7 @@
 // ============================================================
 
 const CONFIG = {
-  tienda: "Mi Tienda TCG",
+  tienda: "A La Carta TCG",
   eslogan: "Producto sellado y cartas Pokémon TCG disponibles para entrega inmediata",
   // Número de WhatsApp con código de país, sin + ni espacios (México: 52 + 10 dígitos)
   whatsapp: "5214411004314",
