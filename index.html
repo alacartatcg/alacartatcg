@@ -89,7 +89,7 @@
     }
 
     function enlaceWhatsApp(p) {
-      const msg = `Hola, me interesa: ${p.nombre} (${dinero.format(p.precio)}). ¿Sigue disponible?`;
+      const msg = `Hola, me interesa: ${p.nombre}${p.detalle ? " – " + p.detalle : ""} (${dinero.format(p.precio)}). ¿Sigue disponible?`;
       return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
     }
 
