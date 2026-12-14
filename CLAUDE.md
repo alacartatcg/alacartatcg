@@ -26,6 +26,7 @@ El dueño es de México: idioma español (es-MX), moneda MXN, textos en español
 - Orden: "Destacados" (por defecto) pone primero los productos con `nuevo: true`, luego el orden de `productos.js`; las otras opciones son precio ↑/↓ (se quitó "Novedades primero" por ser igual). Los agotados siempre van al final, con cualquier orden. El "No. 001" es la posición en `productos.js` y no cambia al ordenar.
 - Catálogo: lista editable en `productos.js` (no HTML fijo).
 - Stock: `stock <= 0` muestra "Agotado" y deshabilita el botón; `stock === 1` muestra "Última pieza"; cualquier otra cantidad disponible muestra "Disponible" (ya no hay "Últimas N piezas").
+- Logo (en prueba): el encabezado usa el símbolo `img/logo/logo2.webp` (carta con campana, recortada con fondo transparente desde `reference/originales/logo/logo2.jpeg`) junto al `<h1>` en texto, dentro de `<div class="marca">`. La versión anterior con el nombre incluido es `img/logo/logo.webp` (desde `reference/originales/logo/logo.jpeg`).
 - Sin imagen de producto se muestra un marcador 🎴; si una imagen falla al cargar, vuelve al marcador.
 - Mantener todo estático y simple: no introducir frameworks ni paso de build salvo que el dueño lo pida.
 - No usar logos oficiales ni imágenes con derechos de autor de Pokémon. El pie de página aclara que la tienda es independiente.

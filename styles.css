@@ -77,6 +77,20 @@ header h1 {
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
+header .marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+header .marca h1 { margin: 0; }
+header .simbolo {
+  width: clamp(64px, 12vw, 96px);
+  height: auto;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 2px 3px rgba(27, 42, 31, 0.25));
+}
 header p {
   margin: 0 auto;
   color: var(--muted);
