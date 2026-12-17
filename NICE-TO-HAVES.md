@@ -14,6 +14,13 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 - **Banner de aviso o promociones**, configurable en `CONFIG` (ej. "Envíos los viernes", "2 sobres por $X"). Es la alternativa recomendada a poner anuncios.
 - **Fecha de "actualizado el…"**, para que el cliente sepa que el stock está al día.
 
+## Cartas sueltas
+- **Paginar o "Ver más"** en la pestaña de cartas si pasan de unos cientos (hoy se pintan todas, con fotos en carga diferida). Toca `pintar()` en `index.html`.
+- **Editar cartas en `admin.html`**: hoy solo se generan desde la hoja con `scripts/csv_a_cartas.py`.
+- **Base de datos** para el inventario de cartas (el dueño lo mencionó para después). Rompería la regla de "todo estático" salvo que se siga exportando a `cartas.js`.
+- **Gradeadas** (PSA/CGC/Beckett + calificación): campos nuevos en `cartas.js`, el script y la ficha.
+- **Rareza** como filtro (campo opcional `rareza`), si se empieza a llevar en la hoja.
+
 ## Fotos
 - **Mover la optimización de fotos a un script** (`scripts/`) para convertir los PNG de `reference/originales/` a WebP; hoy se hace a mano con Pillow.
 - **Fotos que faltan** de varios productos (ver `CLAUDE.md`).

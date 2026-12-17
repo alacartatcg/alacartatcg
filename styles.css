@@ -736,6 +736,97 @@ body.con-pedido { padding-bottom: 92px; }
   cursor: pointer;
 }
 
+/* ---------- Pestañas: Producto sellado / Cartas sueltas ---------- */
+[hidden] { display: none !important; }
+.pestanas {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--text);
+  margin-top: 4px;
+}
+.pestanas button {
+  flex: 0 1 auto;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 12px 20px 10px;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+.pestanas button:hover { color: var(--text); }
+.pestanas button[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 800;
+  background: var(--card);
+  border-color: var(--text);
+}
+.pestanas button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pestanas + .controles { border-top: 0; }
+
+/* Fecha de "Precios actualizados el…" */
+.actualizado {
+  margin: 0 0 0 auto;
+  font-family: var(--mano);
+  font-size: 1.2rem;
+  line-height: 1.1;
+  color: var(--accent-dark);
+}
+.actualizado:empty { display: none; }
+
+/* Guía rápida de condición (pestaña de cartas) */
+.guia-condicion {
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.guia-condicion strong { color: var(--accent); font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; }
+.filtros-carta { padding-top: 0; }
+
+/* ---------- Cartas sueltas: fichas más chicas, foto con proporción de carta ---------- */
+.grid.cartas {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px;
+}
+.carta .foto { aspect-ratio: 63 / 88; border-width: 5px; }
+.carta .cuerpo { padding-top: 12px; }
+.carta .cuerpo h3 { font-size: 1.15rem; }
+.carta .precio { font-size: 1.25rem; }
+.atributos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 0;
+}
+.chip {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  white-space: nowrap;
+}
+.chip:first-child { border-color: var(--accent); color: var(--accent-dark); }
+.detalle-caja.carta .foto.grande { aspect-ratio: 63 / 88; max-height: 70vh; }
+.detalle-caja.carta .atributos { margin-top: 6px; }
+.explica-condicion {
+  margin: 10px 0 0;
+  font-family: var(--mano);
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: var(--accent-dark);
+}
+
 .vacio {
   grid-column: 1 / -1;
   text-align: center;
@@ -776,4 +867,15 @@ footer p { margin: 0.4em 0; }
   .pedido-info { grid-row: 1 / span 2; }
   .pedido-lista .cantidad { grid-column: 2; grid-row: 1; }
   .pedido-lista .subtotal { grid-column: 2; grid-row: 2; }
+  /* Cartas: dos por fila en el celular */
+  .pestanas button { flex: 1 1 0; padding: 10px 8px 8px; font-size: 1.05rem; }
+  .grid.cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .carta.card { padding: 10px; }
+  .carta .card-top { gap: 6px; }
+  .carta .card-top span { font-size: 0.62rem; letter-spacing: 0.06em; }
+  .carta .cuerpo h3 { font-size: 1.02rem; }
+  .grid.cartas .al-pedido { display: none; }
+  .grid.cartas .ficha dt { letter-spacing: 0.08em; }
+  .actualizado { margin-left: 0; flex-basis: 100%; }
+  .detalle-caja.carta .foto.grande { max-height: 52vh; }
 }

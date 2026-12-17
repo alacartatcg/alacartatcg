@@ -11,6 +11,8 @@ const CONFIG = {
   whatsapp: "5214411004314",
   moneda: "MXN",
   notaEntrega: "Envíos a todo México · Entrega personal por acuerdo (solo Querétaro)",
+  // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
+  actualizado: "2026-12-17",
 };
 
 // Cada producto es un bloque entre llaves { }.

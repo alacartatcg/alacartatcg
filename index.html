@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pokémon TCG en venta en México · A La Carta TCG</title>
-  <meta name="description" content="Producto sellado Pokémon TCG en venta en México: Elite Trainer Box, blisters, booster bundles, colecciones y accesorios. Envíos a todo México. Arma tu pedido y pide por WhatsApp.">
+  <meta name="description" content="Producto sellado y cartas sueltas Pokémon TCG en venta en México: Elite Trainer Box, blisters, booster bundles, colecciones, accesorios y singles. Envíos a todo México. Arma tu pedido y pide por WhatsApp.">
 
   <!--
     VISTA PREVIA AL COMPARTIR EL ENLACE (WhatsApp, Facebook, Messenger, etc.)
@@ -56,9 +56,20 @@
     </header>
 
     <main class="wrap">
+      <!-- Pestañas: solo aparecen si hay cartas sueltas en cartas.js -->
+      <div class="pestanas" id="pestanas" role="tablist" aria-label="Qué quieres ver" hidden>
+        <button type="button" role="tab" id="tab-sellado" data-vista="sellado" aria-controls="grid">Producto sellado</button>
+        <button type="button" role="tab" id="tab-cartas" data-vista="cartas" aria-controls="grid">Cartas sueltas</button>
+      </div>
       <div class="controles">
-        <input type="search" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto">
+        <input type="search" id="buscar" placeholder="Buscar producto…" aria-label="Buscar">
         <div class="filtros" id="filtros"></div>
+      </div>
+      <!-- Filtros extra de cartas sueltas -->
+      <div class="controles-2 filtros-carta" id="filtros-carta" hidden>
+        <label class="orden" id="caja-idioma"><span>Idioma</span><select id="f-idioma"></select></label>
+        <label class="orden" id="caja-condicion"><span>Condición</span><select id="f-condicion"></select></label>
+        <label class="orden" id="caja-acabado"><span>Acabado</span><select id="f-acabado"></select></label>
       </div>
       <div class="controles-2">
         <label class="orden">
@@ -67,14 +78,19 @@
             <option value="destacados">Destacados</option>
             <option value="precio-asc">Precio: menor a mayor</option>
             <option value="precio-desc">Precio: mayor a menor</option>
+            <option value="numero">Número de colección</option>
           </select>
         </label>
         <label class="check">
           <input type="checkbox" id="disponibles">
           <span>Solo disponibles</span>
         </label>
+        <p class="actualizado" id="actualizado"></p>
       </div>
-      <section class="grid" id="grid"></section>
+      <p class="guia-condicion" id="guia-condicion" hidden>
+        <strong>Condición:</strong> NM casi perfecta · LP poco uso · MP uso moderado · HP mucho uso · DMG dañada
+      </p>
+      <section class="grid" id="grid" role="tabpanel"></section>
     </main>
   </div>
 
@@ -116,9 +132,11 @@
   </dialog>
 
   <script src="productos.js"></script>
+  <script src="cartas.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    let categoriaActiva = "Todos";
+    const LISTA_CARTAS = typeof CARTAS !== "undefined" ? CARTAS : [];
+    const FECHA_CARTAS = typeof CARTAS_ACTUALIZADO !== "undefined" ? CARTAS_ACTUALIZADO : "";
 
     // Textos generales
     document.title = "Pokémon TCG en venta en México · " + CONFIG.tienda;
@@ -130,34 +148,84 @@
     const dinero = new Intl.NumberFormat("es-MX", {
       style: "currency", currency: CONFIG.moneda, maximumFractionDigits: 0,
     });
-    const nombreCompleto = (p) => p.nombre + (p.detalle ? " – " + p.detalle : "");
     const numero = (i) => String(i + 1).padStart(3, "0");
-    function infoStock(p) {
-      const agotado = p.stock <= 0;
-      const poco = !agotado && p.stock === 1;
+    const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const slug = (t) => sinAcentos(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+    // Condiciones de las cartas sueltas (de mejor a peor)
+    const CONDICIONES = {
+      NM: ["Near Mint", "casi perfecta, sin marcas a simple vista"],
+      LP: ["Lightly Played", "poco uso, detalles mínimos en orillas o esquinas"],
+      MP: ["Moderately Played", "uso moderado, desgaste visible"],
+      HP: ["Heavily Played", "mucho uso, desgaste fuerte"],
+      DMG: ["Damaged", "dañada: dobleces, rayones o marcas fuertes"],
+    };
+    const ORDEN_CONDICION = Object.keys(CONDICIONES);
+    const nombreCondicion = (c) => CONDICIONES[c] ? `${c} · ${CONDICIONES[c][0]}` : c;
+    const acabadoVisible = (c) => (c.acabado && !/^normal$/i.test(c.acabado)) ? c.acabado : "";
+
+    // ---------- Catálogo: producto sellado + cartas sueltas ----------
+    // tipo "sellado" viene de productos.js (enlace #no-001); tipo "cartas" de cartas.js
+    // (enlace #carta-expansion-numero-idioma-condicion-acabado, que no cambia al reordenar).
+    const ITEMS = [
+      ...PRODUCTOS.map((p, i) => ({
+        ...p, tipo: "sellado", num: numero(i),
+        hash: "no-" + numero(i),
+        clave: p.nombre + "|" + (p.detalle || ""),
+      })),
+      ...LISTA_CARTAS.map(c => {
+        const id = slug([c.expansion, c.numero, c.idioma, c.condicion, c.acabado].join(" "));
+        return { ...c, tipo: "cartas", hash: "carta-" + id, clave: "carta|" + id };
+      }),
+    ];
+    const esCarta = (it) => it.tipo === "cartas";
+
+    // Nombre completo para el mensaje de WhatsApp y Google
+    const nombreCompleto = (it) => esCarta(it)
+      ? [`${it.nombre} ${it.numero || ""}`.trim() + (it.expansion ? ` (${it.expansion})` : ""),
+         it.condicion, it.idioma, acabadoVisible(it)].filter(Boolean).join(" · ")
+      : it.nombre + (it.detalle ? " – " + it.detalle : "");
+    // Segunda línea en el panel del pedido
+    const subtitulo = (it) => esCarta(it)
+      ? [it.numero, it.expansion, it.condicion, it.idioma, acabadoVisible(it)].filter(Boolean).join(" · ")
+      : (it.detalle || "");
+
+    function infoStock(it) {
+      const agotado = it.stock <= 0;
+      // En cartas sueltas casi todo es pieza única: no se marca "Última pieza"
+      const poco = !agotado && it.stock === 1 && !esCarta(it);
       return {
         agotado,
-        txt: agotado ? "Agotado" : poco ? "Última pieza" : "Disponible",
+        txt: agotado ? "Agotado" : poco ? "Última pieza" : (esCarta(it) && it.stock > 1) ? `${it.stock} piezas` : "Disponible",
         cls: agotado ? "agotado" : poco ? "poco" : "",
       };
     }
     // Los textos "…aquí." de productos.js son marcadores: se ven en la tienda, pero no se mandan a Google.
-    const descripcionReal = (p) => (p.descripcion && !/aquí\.?\s*$/i.test(p.descripcion)) ? p.descripcion : "";
-    const fotosDe = (p) => [p.imagen, ...(p.fotos || [])].filter(Boolean);
+    const descripcionReal = (it) => {
+      const t = esCarta(it) ? it.nota : it.descripcion;
+      return (t && !/aquí\.?\s*$/i.test(t)) ? t : "";
+    };
+    const fotosDe = (it) => [it.imagen, ...(it.fotos || [])].filter(Boolean);
+
+    function textoFecha(iso) {
+      const d = iso ? new Date(iso + "T12:00:00") : null;
+      if (!d || isNaN(d)) return "";
+      return "Precios actualizados el " + d.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+    }
 
     // ---------- Pedido (carrito) ----------
-    // Se guarda en este navegador. La clave es nombre|detalle (no la posición),
-    // así sigue sirviendo aunque se reordenen los productos.
+    // Se guarda en este navegador. La clave es nombre|detalle en producto sellado y
+    // carta|expansion-numero-idioma-condicion-acabado en cartas (no la posición),
+    // así sigue sirviendo aunque se reordenen.
     const CLAVE_CARRITO = "tcg-carrito";
-    const clave = (p) => p.nombre + "|" + (p.detalle || "");
-    const porClave = new Map(PRODUCTOS.map(p => [clave(p), p]));
+    const porClave = new Map(ITEMS.map(it => [it.clave, it]));
 
     let piezasPrevias = null;  // para animar la barra solo cuando cambia el pedido
     let carrito = {};
     try { carrito = JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || {}; } catch (e) { carrito = {}; }
     for (const k of Object.keys(carrito)) {
-      const p = porClave.get(k);
-      const n = p ? Math.min(Math.floor(Number(carrito[k]) || 0), p.stock) : 0;
+      const it = porClave.get(k);
+      const n = it ? Math.min(Math.floor(Number(carrito[k]) || 0), it.stock) : 0;
       if (n > 0) carrito[k] = n; else delete carrito[k];
     }
     guardarCarrito();
@@ -170,12 +238,11 @@
       return Object.keys(carrito).map(k => ({ p: porClave.get(k), n: carrito[k] }));
     }
 
-    function cambiar(p, delta) {
-      const k = clave(p);
-      const n = Math.max(0, Math.min((carrito[k] || 0) + delta, p.stock));
-      if (n) carrito[k] = n; else delete carrito[k];
+    function cambiar(it, delta) {
+      const n = Math.max(0, Math.min((carrito[it.clave] || 0) + delta, it.stock));
+      if (n) carrito[it.clave] = n; else delete carrito[it.clave];
       guardarCarrito();
-      actualizarAccion(p);
+      actualizarAccion(it);
       actualizarPedido();
     }
 
@@ -195,22 +262,22 @@
     }
 
     // Controles − N + (en la ficha y en el panel)
-    function htmlCantidad(p, n) {
-      const tope = n >= p.stock;
+    function htmlCantidad(it, n) {
+      const tope = n >= it.stock;
       return `
-        <div class="cantidad" role="group" aria-label="Cantidad de ${nombreCompleto(p)}">
+        <div class="cantidad" role="group" aria-label="Cantidad de ${nombreCompleto(it)}">
           <button type="button" data-act="menos" aria-label="Quitar uno">−</button>
           <span class="n">${n}</span>
           <button type="button" data-act="mas" aria-label="Agregar uno" ${tope ? 'disabled title="No hay más piezas"' : ""}>+</button>
         </div>`;
     }
 
-    function htmlAccion(p) {
-      if (p.stock <= 0) return '<span class="btn off">Agotado</span>';
-      const n = carrito[clave(p)] || 0;
-      if (!n) return '<button type="button" class="btn" data-act="mas">Agregar al pedido</button>';
-      const tope = n >= p.stock;
-      return `${htmlCantidad(p, n)}<p class="en-pedido">En tu pedido${tope ? " · máximo disponible" : ""}</p>`;
+    function htmlAccion(it) {
+      if (it.stock <= 0) return '<span class="btn off">Agotado</span>';
+      const n = carrito[it.clave] || 0;
+      if (!n) return '<button type="button" class="btn" data-act="mas">Agregar<span class="al-pedido"> al pedido</span></button>';
+      const tope = n >= it.stock;
+      return `${htmlCantidad(it, n)}<p class="en-pedido">En tu pedido${tope ? " · máximo disponible" : ""}</p>`;
     }
 
     // Repinta un contenedor sin perder el foco del teclado
@@ -225,10 +292,10 @@
       if (destino) destino.focus();
     }
 
-    function actualizarAccion(p) {
-      const i = PRODUCTOS.indexOf(p);
+    function actualizarAccion(it) {
+      const i = ITEMS.indexOf(it);
       // La ficha del catálogo y, si está abierto, el detalle del mismo producto
-      document.querySelectorAll(`[data-i="${i}"] .accion`).forEach(el => repintar(el, htmlAccion(p)));
+      document.querySelectorAll(`[data-i="${i}"] .accion`).forEach(el => repintar(el, htmlAccion(it)));
     }
 
     function actualizarPedido() {
@@ -252,10 +319,10 @@
 
       repintar($("pedido-lista"), items.length
         ? items.map(({ p, n }) => `
-            <li data-i="${PRODUCTOS.indexOf(p)}">
+            <li data-i="${ITEMS.indexOf(p)}">
               <div class="pedido-info">
                 <strong>${p.nombre}</strong>
-                ${p.detalle ? `<span class="detalle">${p.detalle}</span>` : ""}
+                ${subtitulo(p) ? `<span class="detalle">${subtitulo(p)}</span>` : ""}
                 <button type="button" class="quitar" data-act="quitar">Quitar</button>
               </div>
               ${htmlCantidad(p, n)}
@@ -269,69 +336,137 @@
       $("enviar").href = enlaceWhatsApp(mensajePedido());
     }
 
-    // ---------- Filtros por categoría ----------
-    const categorias = ["Todos", ...new Set(PRODUCTOS.map(p => p.categoria))];
+    // ---------- Pestañas, filtros y orden ----------
+    let vista = "sellado";
+    // Botones de filtro: categoría en producto sellado, expansión en cartas
+    const CHIPS = {
+      sellado: { campo: "categoria", todos: "Todos", valores: [...new Set(PRODUCTOS.map(p => p.categoria))] },
+      cartas: { campo: "expansion", todos: "Todas", valores: [...new Set(LISTA_CARTAS.map(c => c.expansion).filter(Boolean))] },
+    };
+    const chipActivo = { sellado: "Todos", cartas: "Todas" };
+
     function pintarFiltros() {
+      const { todos, valores } = CHIPS[vista];
       $("filtros").innerHTML = "";
-      categorias.forEach(cat => {
+      [todos, ...valores].forEach(v => {
         const b = document.createElement("button");
-        b.textContent = cat;
-        if (cat === categoriaActiva) b.classList.add("activo");
-        b.onclick = () => { categoriaActiva = cat; pintarFiltros(); pintar(); };
+        b.type = "button";
+        b.textContent = v;
+        if (v === chipActivo[vista]) b.classList.add("activo");
+        b.onclick = () => { chipActivo[vista] = v; pintarFiltros(); pintar(); };
         $("filtros").appendChild(b);
       });
     }
 
-    // ---------- Orden ----------
+    // Listas de idioma, condición y acabado (solo se muestran si hay más de una opción)
+    const SELECTS = [
+      { campo: "idioma", sel: "f-idioma", caja: "caja-idioma", todos: "Todos" },
+      { campo: "condicion", sel: "f-condicion", caja: "caja-condicion", todos: "Todas" },
+      { campo: "acabado", sel: "f-acabado", caja: "caja-acabado", todos: "Todos" },
+    ];
+    SELECTS.forEach(({ campo, sel, caja, todos }) => {
+      const valores = [...new Set(LISTA_CARTAS.map(c => c[campo]).filter(Boolean))];
+      if (campo === "condicion") {
+        const pos = (c) => ORDEN_CONDICION.includes(c) ? ORDEN_CONDICION.indexOf(c) : 99;
+        valores.sort((a, b) => pos(a) - pos(b));
+      }
+      $(sel).innerHTML = `<option value="">${todos}</option>` + valores.map(v =>
+        `<option value="${v}">${campo === "condicion" ? nombreCondicion(v) : v}</option>`).join("");
+      $(caja).hidden = valores.length < 2;
+      $(sel).addEventListener("change", pintar);
+    });
+
+    // Orden por número de colección: por expansión (como aparecen en cartas.js) y luego por número
+    const posExpansion = new Map(CHIPS.cartas.valores.map((e, k) => [e, k]));
+    const numColeccion = (c) => parseInt(String(c.numero || "").replace(/^\D+/, ""), 10) || 0;
     const ORDENES = {
       "destacados": (a, b) => (b.nuevo ? 1 : 0) - (a.nuevo ? 1 : 0),
       "precio-asc": (a, b) => a.precio - b.precio,
       "precio-desc": (a, b) => b.precio - a.precio,
+      "numero": (a, b) => ((posExpansion.get(a.expansion) ?? 999) - (posExpansion.get(b.expansion) ?? 999)) || (numColeccion(a) - numColeccion(b)),
     };
+    const opcionNumero = $("orden").querySelector('[value="numero"]');
+
+    const hashVista = () => vista === "cartas" ? "#cartas" : location.pathname + location.search;
+
+    function ponerVista(v) {
+      if (v === "cartas" && !LISTA_CARTAS.length) v = "sellado";
+      const cambio = v !== vista;
+      vista = v;
+      const cartas = v === "cartas";
+      document.querySelectorAll("#pestanas [role=tab]").forEach(b => {
+        const on = b.dataset.vista === v;
+        b.setAttribute("aria-selected", on);
+        b.tabIndex = on ? 0 : -1;
+      });
+      $("grid").setAttribute("aria-labelledby", "tab-" + v);
+      $("grid").classList.toggle("cartas", cartas);
+      $("buscar").placeholder = cartas ? "Buscar carta o número…" : "Buscar producto…";
+      if (cambio) $("buscar").value = "";
+      $("filtros-carta").hidden = !cartas || SELECTS.every(s => $(s.caja).hidden);
+      $("guia-condicion").hidden = !cartas;
+      // "Número de colección" solo tiene sentido en cartas
+      if (cartas) { if (!opcionNumero.parentNode) $("orden").appendChild(opcionNumero); }
+      else { if ($("orden").value === "numero") $("orden").value = "destacados"; opcionNumero.remove(); }
+      $("actualizado").textContent = textoFecha(cartas ? FECHA_CARTAS : CONFIG.actualizado);
+      pintarFiltros();
+      pintar();
+    }
+
+    // Etiquetas de la carta: condición, idioma y acabado
+    const htmlAtributos = (c) => `<p class="atributos">${[
+      c.condicion && `<span class="chip" title="${nombreCondicion(c.condicion)}">${c.condicion}</span>`,
+      c.idioma && `<span class="chip">${c.idioma}</span>`,
+      acabadoVisible(c) && `<span class="chip">${acabadoVisible(c)}</span>`,
+    ].filter(Boolean).join("")}</p>`;
 
     function pintar() {
-      const q = $("buscar").value.trim().toLowerCase();
+      const q = sinAcentos($("buscar").value.trim().toLowerCase());
       const soloDisponibles = $("disponibles").checked;
       const cmp = ORDENES[$("orden").value] || ORDENES.destacados;
+      const { campo, todos } = CHIPS[vista];
+      const selects = vista === "cartas" ? SELECTS.map(s => [s.campo, $(s.sel).value]).filter(([, v]) => v) : [];
 
-      const lista = PRODUCTOS.filter(p =>
-        (categoriaActiva === "Todos" || p.categoria === categoriaActiva) &&
-        (!soloDisponibles || p.stock > 0) &&
-        (p.nombre + " " + p.detalle + " " + p.categoria).toLowerCase().includes(q)
+      const lista = ITEMS.filter(it =>
+        it.tipo === vista &&
+        (chipActivo[vista] === todos || it[campo] === chipActivo[vista]) &&
+        selects.every(([c, v]) => it[c] === v) &&
+        (!soloDisponibles || it.stock > 0) &&
+        sinAcentos([it.nombre, it.detalle, it.categoria, it.expansion, it.numero, it.idioma, it.condicion, it.acabado].filter(Boolean).join(" ")).toLowerCase().includes(q)
       // Los agotados siempre van al final
       ).sort((a, b) => ((a.stock <= 0) - (b.stock <= 0)) || cmp(a, b));
 
       $("grid").innerHTML = "";
       if (!lista.length) {
-        $("grid").innerHTML = '<p class="vacio">No encontramos productos con esos filtros.</p>';
+        $("grid").innerHTML = `<p class="vacio">No encontramos ${vista === "cartas" ? "cartas" : "productos"} con esos filtros.</p>`;
         return;
       }
 
-      lista.forEach(p => {
-        const { agotado, txt: stockTxt, cls: stockCls } = infoStock(p);
-        const i = PRODUCTOS.indexOf(p);
-        const num = numero(i);
+      lista.forEach(it => {
+        const { agotado, txt: stockTxt, cls: stockCls } = infoStock(it);
+        const i = ITEMS.indexOf(it);
+        const carta = esCarta(it);
 
         const card = document.createElement("article");
-        card.className = "card" + (agotado ? " sin-stock" : "");
+        card.className = "card" + (carta ? " carta" : "") + (agotado ? " sin-stock" : "");
         card.dataset.i = i;
         card.innerHTML = `
           <div class="card-top">
-            <span class="num">No. ${num}</span>
-            <span class="cat">${p.categoria}</span>
+            <span class="num">${carta ? (it.numero || "") : "No. " + it.num}</span>
+            <span class="cat">${carta ? (it.expansion || "") : it.categoria}</span>
           </div>
           <div class="foto">
-            ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy">` : "🎴"}
-            ${p.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : ""}
+            ${it.imagen ? `<img src="${it.imagen}" alt="${it.nombre}" loading="lazy">` : "🎴"}
+            ${it.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : ""}
           </div>
           <div class="cuerpo">
-            <h3><a class="ver" href="#no-${num}">${p.nombre}</a></h3>
-            <p class="detalle">${p.detalle || ""}</p>
+            <h3><a class="ver" href="#${it.hash}">${it.nombre}</a></h3>
+            ${carta ? htmlAtributos(it) : `<p class="detalle">${it.detalle || ""}</p>`}
             <dl class="ficha">
-              <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
+              <div><dt>Precio</dt><dd class="precio">${dinero.format(it.precio)}</dd></div>
               <div><dt>Stock</dt><dd class="stock ${stockCls}">${stockTxt}</dd></div>
             </dl>
-            <div class="accion">${htmlAccion(p)}</div>
+            <div class="accion">${htmlAccion(it)}</div>
           </div>`;
 
         // Si la imagen no carga, vuelve al recuadro genérico
@@ -347,22 +482,36 @@
     $("orden").addEventListener("change", pintar);
     $("disponibles").addEventListener("change", pintar);
 
+    // Pestañas (clic y flechas del teclado)
+    $("pestanas").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vista]");
+      if (!b || b.dataset.vista === vista) return;
+      ponerVista(b.dataset.vista);
+      history.replaceState(null, "", hashVista());
+    });
+    $("pestanas").addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const otra = vista === "cartas" ? "sellado" : "cartas";
+      $("tab-" + otra).click();
+      $("tab-" + otra).focus();
+    });
+
     // Botones de las fichas y del panel (− + Quitar)
     function alClic(e) {
       const b = e.target.closest("button[data-act]");
       const fila = b && b.closest("[data-i]");
       if (!fila) return;
-      const p = PRODUCTOS[fila.dataset.i];
+      const it = ITEMS[fila.dataset.i];
       const act = b.dataset.act;
-      if (act === "mas") cambiar(p, 1);
-      else if (act === "menos") cambiar(p, -1);
-      else if (act === "quitar") cambiar(p, -Infinity);
+      if (act === "mas") cambiar(it, 1);
+      else if (act === "menos") cambiar(it, -1);
+      else if (act === "quitar") cambiar(it, -Infinity);
     }
     $("grid").addEventListener("click", (e) => {
       if (e.target.closest("button, a, .accion")) return alClic(e);
       // Clic en cualquier otra parte de la ficha: abrir el detalle
       const card = e.target.closest(".card");
-      if (card) location.hash = "#no-" + numero(Number(card.dataset.i));
+      if (card) location.hash = "#" + ITEMS[card.dataset.i].hash;
     });
     $("pedido-lista").addEventListener("click", alClic);
 
@@ -382,47 +531,58 @@
       }
     });
 
-    // ---------- Detalle del producto ----------
-    // Se abre con el enlace #no-001 (el mismo número de la ficha). Así se puede compartir
-    // una pieza específica y el botón "atrás" del celular cierra el detalle.
+    // ---------- Detalle del producto o carta ----------
+    // Se abre con el enlace #no-001 (producto sellado, el mismo número de la ficha) o
+    // #carta-… (carta suelta). Así se puede compartir una pieza y "atrás" cierra el detalle.
     const detalle = $("detalle");
     const caja = $("detalle-caja");
     let empujado = false;  // true si el detalle se abrió con un clic (hay una entrada de historial propia)
 
-    const htmlFotoGrande = (p, src) =>
-      (src ? `<img src="${src}" alt="${p.nombre}">` : "🎴") +
-      (p.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : "");
+    const htmlFotoGrande = (it, src) =>
+      (src ? `<img src="${src}" alt="${it.nombre}">` : "🎴") +
+      (it.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : "");
+    const textoCopiar = (it) => esCarta(it) ? "Copiar enlace de esta carta" : "Copiar enlace de este producto";
 
     function pintarDetalle(i) {
-      const p = PRODUCTOS[i];
-      const st = infoStock(p);
-      const fotos = fotosDe(p);
+      const it = ITEMS[i];
+      const carta = esCarta(it);
+      const st = infoStock(it);
+      const fotos = fotosDe(it);
+      const cond = CONDICIONES[it.condicion];
       caja.dataset.i = i;
+      caja.classList.toggle("carta", carta);
       caja.innerHTML = `
         <div class="pedido-cabeza">
-          <span class="num">No. ${numero(i)}</span>
+          <span class="num">${carta ? (it.numero || "") : "No. " + it.num}</span>
           <button type="button" class="cerrar" data-act="cerrar-detalle" aria-label="Cerrar">×</button>
         </div>
         <div class="detalle-cuerpo">
           <div class="galeria">
-            <div class="foto grande" id="foto-grande">${htmlFotoGrande(p, fotos[0])}</div>
+            <div class="foto grande" id="foto-grande">${htmlFotoGrande(it, fotos[0])}</div>
             ${fotos.length > 1 ? `<div class="miniaturas">${fotos.map((f, k) => `
               <button type="button" data-foto="${f}" aria-label="Ver foto ${k + 1}" ${k === 0 ? 'aria-current="true"' : ""}><img src="${f}" alt=""></button>`).join("")}
             </div>` : ""}
           </div>
           <div class="info-grande">
-            <span class="cat">${p.categoria}</span>
-            <h2 id="detalle-titulo">${p.nombre}</h2>
-            ${p.detalle ? `<p class="detalle">${p.detalle}</p>` : ""}
-            ${p.descripcion ? `<p class="descripcion">${p.descripcion}</p>` : ""}
-            ${p.contenido && p.contenido.length ? `
-              <div class="incluye"><h3>Incluye</h3><ul>${p.contenido.map(c => `<li>${c}</li>`).join("")}</ul></div>` : ""}
+            <span class="cat">${carta ? (it.expansion || "Carta suelta") : it.categoria}</span>
+            <h2 id="detalle-titulo">${it.nombre}</h2>
+            ${carta ? htmlAtributos(it) : (it.detalle ? `<p class="detalle">${it.detalle}</p>` : "")}
+            ${carta
+              ? (it.nota ? `<p class="descripcion">${it.nota}</p>` : "")
+              : (it.descripcion ? `<p class="descripcion">${it.descripcion}</p>` : "")}
+            ${it.contenido && it.contenido.length ? `
+              <div class="incluye"><h3>Incluye</h3><ul>${it.contenido.map(c => `<li>${c}</li>`).join("")}</ul></div>` : ""}
             <dl class="ficha">
-              <div><dt>Precio</dt><dd class="precio">${dinero.format(p.precio)}</dd></div>
+              ${carta ? `
+                ${it.condicion ? `<div><dt>Condición</dt><dd>${nombreCondicion(it.condicion)}</dd></div>` : ""}
+                ${it.idioma ? `<div><dt>Idioma</dt><dd>${it.idioma}</dd></div>` : ""}
+                ${it.acabado ? `<div><dt>Acabado</dt><dd>${it.acabado}</dd></div>` : ""}` : ""}
+              <div><dt>Precio</dt><dd class="precio">${dinero.format(it.precio)}</dd></div>
               <div><dt>Stock</dt><dd class="stock ${st.cls}">${st.txt}</dd></div>
             </dl>
-            <div class="accion">${htmlAccion(p)}</div>
-            <button type="button" class="copiar" data-act="copiar">Copiar enlace de este producto</button>
+            ${carta && cond ? `<p class="explica-condicion">${it.condicion}: ${cond[1]}.</p>` : ""}
+            <div class="accion">${htmlAccion(it)}</div>
+            <button type="button" class="copiar" data-act="copiar">${textoCopiar(it)}</button>
           </div>
         </div>`;
     }
@@ -435,32 +595,40 @@
       if (mini) mini.remove(); else img.replaceWith("🎴");
     }, true);
 
+    const indiceDeHash = (hash) => {
+      const h = hash.replace(/^#/, "");
+      return h ? ITEMS.findIndex(it => it.hash === h) : -1;
+    };
+
     function desdeHash(porClic) {
-      const m = /^#no-(\d+)$/.exec(location.hash);
-      const i = m ? Number(m[1]) - 1 : -1;
-      if (PRODUCTOS[i]) {
+      const i = indiceDeHash(location.hash);
+      if (i >= 0) {
+        if (ITEMS[i].tipo !== vista) ponerVista(ITEMS[i].tipo);
         if (!detalle.open) { empujado = !!porClic; detalle.showModal(); }
         pintarDetalle(i);
-      } else if (detalle.open) {
-        detalle.close();
+        return;
       }
+      if (detalle.open) detalle.close();
+      // #cartas abre la pestaña de cartas; cualquier otra cosa, la de producto sellado
+      const v = location.hash === "#cartas" ? "cartas" : "sellado";
+      if (v !== vista) ponerVista(v);
     }
     window.addEventListener("hashchange", () => desdeHash(true));
 
-    // Al cerrar (X, Esc o fondo) se quita #no-001 de la dirección
+    // Al cerrar (X, Esc o fondo) se quita #no-001 / #carta-… de la dirección
     detalle.addEventListener("close", () => {
       const eraEmpujado = empujado;
       empujado = false;
-      if (!/^#no-\d+$/.test(location.hash)) return;  // se cerró con el botón "atrás"
+      if (indiceDeHash(location.hash) < 0) return;  // se cerró con el botón "atrás"
       if (eraEmpujado) history.back();
-      else history.replaceState(null, "", location.pathname + location.search);
+      else history.replaceState(null, "", hashVista());
     });
 
     detalle.addEventListener("click", (e) => {
       if (e.target === detalle) return detalle.close();  // clic en el fondo
       const foto = e.target.closest("button[data-foto]");
       if (foto) {
-        $("foto-grande").innerHTML = htmlFotoGrande(PRODUCTOS[caja.dataset.i], foto.dataset.foto);
+        $("foto-grande").innerHTML = htmlFotoGrande(ITEMS[caja.dataset.i], foto.dataset.foto);
         caja.querySelectorAll("button[data-foto]").forEach(b => b.toggleAttribute("aria-current", b === foto));
         return;
       }
@@ -468,7 +636,8 @@
       if (!b) return;
       if (b.dataset.act === "cerrar-detalle") return detalle.close();
       if (b.dataset.act === "copiar") {
-        const listo = () => { b.textContent = "¡Enlace copiado!"; setTimeout(() => { b.textContent = "Copiar enlace de este producto"; }, 2000); };
+        const texto = b.textContent;
+        const listo = () => { b.textContent = "¡Enlace copiado!"; setTimeout(() => { b.textContent = texto; }, 2000); };
         (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject())
           .then(listo, () => prompt("Copia este enlace:", location.href));
         return;
@@ -477,7 +646,7 @@
     });
 
     // ---------- Datos para buscadores (schema.org) ----------
-    // Se generan solos desde productos.js para que Google vea precios y stock al día.
+    // Se generan solos desde productos.js y cartas.js para que Google vea precios y stock al día.
     (function datosEstructurados() {
       const url = location.href.split(/[?#]/)[0];
       const datos = {
@@ -497,21 +666,24 @@
           {
             "@type": "ItemList",
             name: "Catálogo de " + CONFIG.tienda,
-            itemListElement: PRODUCTOS.map((p, i) => ({
+            itemListElement: ITEMS.map((it, i) => ({
               "@type": "ListItem",
               position: i + 1,
               item: {
                 "@type": "Product",
-                name: nombreCompleto(p),
-                description: descripcionReal(p) || `${p.nombre}${p.detalle ? " de " + p.detalle : ""}. Pokémon TCG, ${p.categoria}.`,
-                category: p.categoria,
-                ...(fotosDe(p).length ? { image: fotosDe(p).map(f => new URL(f, url).href) } : {}),
+                name: nombreCompleto(it),
+                description: descripcionReal(it) || (esCarta(it)
+                  ? `Carta suelta Pokémon TCG: ${it.nombre} ${it.numero || ""}${it.expansion ? " de " + it.expansion : ""}. Condición ${it.condicion || "sin indicar"}, en ${it.idioma || "idioma sin indicar"}.`
+                  : `${it.nombre}${it.detalle ? " de " + it.detalle : ""}. Pokémon TCG, ${it.categoria}.`),
+                category: esCarta(it) ? "Cartas sueltas" : it.categoria,
+                ...(fotosDe(it).length ? { image: fotosDe(it).map(f => new URL(f, url).href) } : {}),
                 offers: {
                   "@type": "Offer",
-                  price: p.precio,
+                  price: it.precio,
                   priceCurrency: CONFIG.moneda,
-                  availability: "https://schema.org/" + (p.stock > 0 ? "InStock" : "OutOfStock"),
-                  itemCondition: "https://schema.org/NewCondition",
+                  availability: "https://schema.org/" + (it.stock > 0 ? "InStock" : "OutOfStock"),
+                  // Las cartas sueltas ya salieron del sobre: su estado va en la condición (NM, LP…)
+                  ...(esCarta(it) ? {} : { itemCondition: "https://schema.org/NewCondition" }),
                   url,
                   seller: { "@id": url + "#tienda" },
                 },
@@ -526,10 +698,11 @@
       document.head.appendChild(s);
     })();
 
-    pintarFiltros();
-    pintar();
+    $("pestanas").hidden = !LISTA_CARTAS.length;
+    vista = "";        // fuerza el primer pintado
+    ponerVista("sellado");
     actualizarPedido();
-    desdeHash(false);  // si entran con un enlace #no-001, abrir ese producto
+    desdeHash(false);  // si entran con #no-001, #carta-… o #cartas, abrir eso
   </script>
 </body>
 </html>

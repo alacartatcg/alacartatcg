@@ -30,10 +30,29 @@ Todo lo que cambia está en **`productos.js`**:
 
 Las fotos van en una carpeta `img/` (créala) y las referencias así: `imagen: "img/etb-1.jpg"`.
 
+## Cartas sueltas (singles)
+Las cartas sueltas salen en la pestaña **Cartas sueltas** y están en **`cartas.js`** (si está vacío, la pestaña no aparece). El pedido es uno solo: el cliente puede juntar producto sellado y cartas en el mismo mensaje.
+
+Lo más fácil es llevarlas en una hoja aparte de tu Google Sheet con estas columnas:
+`Carta`, `Expansión`, `Número`, `Idioma`, `Condición`, `Acabado`, `Cantidad`, `Precio Venta`
+y, opcionales, `Imagen`, `Fotos` (separadas con `|`, por ejemplo el reverso), `Nota` y `Nuevo`.
+- Condición: `NM`, `LP`, `MP`, `HP` o `DMG`. Acabado: `Normal`, `Holo` o `Reverse`.
+- Puedes tener otras columnas (costo, ubicación…): no se publican.
+
+Descarga esa hoja como CSV (**Archivo → Descargar → CSV**) y corre:
+`python3 scripts/csv_a_cartas.py cartas.csv`
+Eso reescribe `cartas.js` y pone la fecha de hoy en "Precios actualizados el…". Si una fila no trae foto o nota, se conserva la que ya tenía.
+
+Fotos de cartas: guárdalas en `img/cartas/` en WebP (~800 px), con nombres cortos, por ejemplo `img/cartas/cr-057-pikachu.webp`. Usa fotos tuyas de la carta real.
+
+El enlace de cada carta (`#carta-…`) se arma con expansión, número, idioma, condición y acabado, así que no cambia si reordenas la hoja.
+
+La fecha "Precios actualizados el…" del producto sellado está en `CONFIG.actualizado` de `productos.js` (también en `admin.html`).
+
 ## Cómo publicarla en GitHub Pages (gratis)
 1. Crea una cuenta en https://github.com si no tienes.
 2. Botón **New repository** → nombre, por ejemplo `tienda-tcg` → **Public** → Create.
-3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js`, `robots.txt`, `sitemap.xml` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
+3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js`, `cartas.js`, `robots.txt`, `sitemap.xml` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
 4. Ve a **Settings → Pages**. En *Source* elige **Deploy from a branch**, rama **main**, carpeta **/ (root)** y guarda.
 5. En 1 o 2 minutos tu página estará en `https://TU-USUARIO.github.io/tienda-tcg/`.
 

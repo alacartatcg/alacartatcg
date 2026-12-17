@@ -4,7 +4,7 @@
 Uso:
     python3 scripts/csv_a_productos.py ruta/al/inventario.csv
 
-- Conserva intacto el bloque CONFIG de productos.js (solo reescribe PRODUCTOS).
+- Conserva el bloque CONFIG de productos.js (solo reescribe PRODUCTOS y pone la fecha de hoy en CONFIG.actualizado).
 - Junta filas repetidas (mismo producto, expansión y precio) sumando la cantidad.
 - Ignora filas vacías, de totales o sin precio.
 - Conserva la imagen, la descripción, el contenido y las fotos extra que ya tenga cada producto en productos.js
@@ -21,6 +21,7 @@ Columnas opcionales que puedes agregar a tu hoja:
     Fotos       -> fotos extra, separadas con |     p. ej. img/a.jpg | img/b.jpg
 """
 import csv
+import datetime
 import json
 import re
 import sys
@@ -165,6 +166,9 @@ def escribir(productos):
     if MARCA not in actual:
         sys.exit(f"No encontré '{MARCA}' en {SALIDA}; no se modificó nada.")
     encabezado = actual[: actual.index(MARCA)]
+    # "Precios actualizados el…": se pone la fecha de hoy
+    encabezado = re.sub(r'^(  actualizado: )".*?",$', lambda m: f'{m.group(1)}"{datetime.date.today().isoformat()}",',
+                        encabezado, flags=re.M)
 
     lineas = [MARCA]
     expansion_previa = None
