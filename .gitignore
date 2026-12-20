@@ -1,2 +1,5 @@
 # Fotos originales pesadas; en la tienda se usan las copias .webp de img/
 reference/originales/
+scripts/indice/
+cartas-nuevas.csv
+__pycache__/

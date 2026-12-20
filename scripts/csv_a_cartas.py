@@ -81,6 +81,34 @@ def clave(c):
     return tuple(c[k].lower() for k in ("nombre", "expansion", "numero", "idioma", "condicion", "acabado"))
 
 
+def leer_cartas():
+    """Todas las cartas de cartas.js, en orden (solo valores en formato JSON, como los escriben los scripts)."""
+    if not SALIDA.is_file():
+        return []
+    texto = SALIDA.read_text(encoding="utf-8")
+    if MARCA not in texto:
+        return []
+    cartas = []
+    for bloque in re.findall(r"\n  \{\n(.*?)\n  \},", texto[texto.index(MARCA):], re.S):
+        c = {}
+        for campo in CAMPOS:
+            m = re.search(rf"^    {campo}: (.*),$", bloque, re.M)
+            if m:
+                try:
+                    c[campo] = json.loads(m.group(1))
+                except ValueError:
+                    pass
+        if c.get("nombre"):
+            cartas.append({**{k: "" for k in CAMPOS}, "fotos": [], "stock": 0, "nuevo": False, **c})
+    return cartas
+
+
+def fecha_actual():
+    """Fecha de CARTAS_ACTUALIZADO en cartas.js (o "" si no hay)."""
+    m = SALIDA.is_file() and re.search(r'^const CARTAS_ACTUALIZADO = "(.*?)";', SALIDA.read_text(encoding="utf-8"), re.M)
+    return m.group(1) if m else ""
+
+
 def leer_existentes():
     """Imagen, fotos y nota de las cartas que ya están en cartas.js (solo valores en formato JSON)."""
     if not SALIDA.is_file():
@@ -140,8 +168,10 @@ def construir(ruta_csv):
     return list(cartas.values())
 
 
-def escribir(cartas):
-    lineas = [ENCABEZADO.format(fecha=js(datetime.date.today().isoformat())) + MARCA]
+def escribir(cartas, fecha=None):
+    """Reescribe cartas.js. fecha=None pone la de hoy en "Precios actualizados el…"."""
+    fecha = fecha or datetime.date.today().isoformat()
+    lineas = [ENCABEZADO.format(fecha=js(fecha)) + MARCA]
     expansion_previa = None
     for c in cartas:
         if c["expansion"] != expansion_previa:

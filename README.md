@@ -47,6 +47,33 @@ Fotos de cartas: guárdalas en `img/cartas/` en WebP (~800 px), con nombres cort
 
 El enlace de cada carta (`#carta-…`) se arma con expansión, número, idioma, condición y acabado, así que no cambia si reordenas la hoja.
 
+### Agregar cartas con foto (escáner)
+Con una foto de la carta, el escáner la recorta, la endereza, la reconoce y te pregunta solo lo que no se ve en la foto (idioma, condición, acabado, precio y cantidad).
+
+Una sola vez, instala el entorno:
+```
+python3 -m venv ~/.venvs/escaner
+~/.venvs/escaner/bin/pip install -r scripts/requirements-escaner.txt
+```
+Y descarga el índice de las expansiones que vendes (una vez por expansión, tarda un par de minutos):
+```
+~/.venvs/escaner/bin/python scripts/reconocer.py sets            # lista de expansiones y su id (me04 = Chaos Rising)
+~/.venvs/escaner/bin/python scripts/reconocer.py indexar me04 me06
+```
+Para agregar cartas:
+```
+~/.venvs/escaner/bin/python scripts/agregar_carta.py carpeta-de-fotos/
+```
+- Por cada foto te muestra las 3 cartas más parecidas; eliges con Enter (la primera), 2, 3, `m` (la escribes a mano) o `s` (saltar).
+- El nombre sale en el idioma de la carta cuando TCGdex lo tiene (por ejemplo "Nido Ball" en español).
+- Si hay `pika.jpg` y `pika-reverso.jpg`, el reverso se agrega como segunda foto.
+- Guarda tu foto en `img/cartas/` (WebP, ~800 px) y la carta en `cartas.js`. Si ya tenías esa misma carta, suma la cantidad.
+- Anota cada carta en `cartas-nuevas.csv`: **pega esas filas en tu Google Sheet** y borra el archivo. Si no, la próxima vez que corras `csv_a_cartas.py` desde la hoja esas cartas desaparecen.
+
+Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Si la foto es HEIC (iPhone), expórtala como JPG. Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.
+
+Las imágenes oficiales solo se usan en tu computadora para comparar (`scripts/indice/`, no se sube); en la tienda solo se ven tus fotos.
+
 La fecha "Precios actualizados el…" del producto sellado está en `CONFIG.actualizado` de `productos.js` (también en `admin.html`).
 
 ## Cómo publicarla en GitHub Pages (gratis)
