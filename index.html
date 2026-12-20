@@ -135,7 +135,8 @@
   <script src="cartas.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    const LISTA_CARTAS = typeof CARTAS !== "undefined" ? CARTAS : [];
+    // Una carta sin precio (0) todavía no se publica
+    const LISTA_CARTAS = (typeof CARTAS !== "undefined" ? CARTAS : []).filter(c => c.precio > 0);
     const FECHA_CARTAS = typeof CARTAS_ACTUALIZADO !== "undefined" ? CARTAS_ACTUALIZADO : "";
 
     // Textos generales

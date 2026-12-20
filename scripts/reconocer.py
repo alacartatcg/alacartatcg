@@ -29,6 +29,31 @@ INDICE = Path(__file__).resolve().parent / "indice"
 ANCHO, ALTO = 630, 880
 
 _modelo = None
+FORMATOS_HEIC = {".heic", ".heif"}
+
+
+def a_jpg(ruta) -> Path:
+    """Si la foto es HEIC (iPhone), la convierte a JPG junto al original y regresa la ruta del JPG.
+
+    Respeta la orientación de la foto. El HEIC original no se toca; si ya existe el JPG, se reutiliza.
+    Cualquier otro formato se regresa igual.
+    """
+    ruta = Path(ruta)
+    if ruta.suffix.lower() not in FORMATOS_HEIC:
+        return ruta
+    destino = ruta.with_suffix(".jpg")
+    if destino.exists():
+        return destino
+    try:
+        from pillow_heif import register_heif_opener
+        from PIL import ImageOps
+    except ImportError:
+        sys.exit("Para leer fotos HEIC falta pillow-heif: ~/.venvs/escaner/bin/pip install pillow-heif")
+    register_heif_opener()
+    with Image.open(ruta) as im:
+        ImageOps.exif_transpose(im).convert("RGB").save(destino, "JPEG", quality=92)
+    print(f"  Convertí {ruta.name} a {destino.name}")
+    return destino
 
 
 def _cargar_modelo():
@@ -65,48 +90,71 @@ def _ordenar_puntos(pts):
     return rect
 
 
+PROPORCION = 63 / 88  # ancho / alto de una carta
+
+
+def _candidatos(chica):
+    """Cuadriláteros convexos con proporción de carta, probando varios filtros de bordes."""
+    gris = cv2.cvtColor(chica, cv2.COLOR_BGR2GRAY)
+    area_foto = gris.shape[0] * gris.shape[1]
+    mapas = []
+    for desenfoque in (5, 9):
+        g = cv2.GaussianBlur(gris, (desenfoque, desenfoque), 0)
+        for bajo, alto in ((30, 100), (50, 150), (20, 60)):
+            mapas.append(cv2.Canny(g, bajo, alto))
+    mapas.append(cv2.adaptiveThreshold(cv2.GaussianBlur(gris, (7, 7), 0), 255,
+                                       cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 21, 6))
+    cierre = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    encontrados = []
+    for m in mapas:
+        m = cv2.morphologyEx(cv2.dilate(m, np.ones((3, 3), np.uint8)), cv2.MORPH_CLOSE, cierre)
+        contornos, _ = cv2.findContours(m, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        for c in sorted(contornos, key=cv2.contourArea, reverse=True)[:25]:
+            casco = cv2.convexHull(c)
+            area = cv2.contourArea(casco)
+            if area < 0.04 * area_foto:
+                break
+            for eps in (0.015, 0.02, 0.03, 0.045):
+                aprox = cv2.approxPolyDP(casco, eps * cv2.arcLength(casco, True), True)
+                if len(aprox) == 4:
+                    pts = _ordenar_puntos(aprox.reshape(4, 2).astype("float32"))
+                    ancho = (np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[2] - pts[3])) / 2
+                    alto = (np.linalg.norm(pts[3] - pts[0]) + np.linalg.norm(pts[2] - pts[1])) / 2
+                    prop = min(ancho, alto) / max(ancho, alto)
+                    # El casco convexo puede inflarse: se pide que la carta llene bien el cuadrilátero
+                    llena = area / (cv2.contourArea(pts) + 1e-6)
+                    if abs(prop - PROPORCION) < 0.07 and 0.9 < llena < 1.12:
+                        encontrados.append((abs(prop - PROPORCION), area, pts))
+                    break
+    return encontrados
+
+
 def recortar_carta(ruta) -> tuple[Image.Image, bool]:
-    """Busca el contorno de 4 lados más grande y lo endereza a 630 x 880.
+    """Busca el cuadrilátero con proporción de carta y lo endereza a 630 x 880.
 
     Regresa (imagen, se_encontro_la_carta). Si no encuentra la carta (foto ya recortada
     o fondo confuso) regresa la foto completa.
     """
-    img = cv2.imread(str(ruta))
+    img = cv2.imread(str(a_jpg(ruta)))
     if img is None:
         raise FileNotFoundError(f"No pude leer la imagen: {ruta}")
-    original = img.copy()
     escala = img.shape[0] / 500.0
     chica = cv2.resize(img, (int(img.shape[1] / escala), 500))
 
-    gris = cv2.GaussianBlur(cv2.cvtColor(chica, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-    bordes = cv2.Canny(gris, 50, 150)
-    # Cierra huecos del borde (esquinas redondeadas, reflejos de la funda)
-    bordes = cv2.dilate(bordes, np.ones((3, 3), np.uint8), iterations=1)
-    contornos, _ = cv2.findContours(bordes, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    contornos = sorted(contornos, key=cv2.contourArea, reverse=True)[:5]
-    area_foto = chica.shape[0] * chica.shape[1]
+    candidatos = _candidatos(chica)
+    if not candidatos:
+        return Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)), False
 
-    puntos = None
-    for c in contornos:
-        if cv2.contourArea(c) < 0.15 * area_foto:  # muy chico: no es la carta
-            break
-        aprox = cv2.approxPolyDP(c, 0.02 * cv2.arcLength(c, True), True)
-        if len(aprox) == 4:
-            puntos = aprox.reshape(4, 2) * escala
-            break
-
-    if puntos is None:
-        return Image.fromarray(cv2.cvtColor(original, cv2.COLOR_BGR2RGB)), False
-
-    rect = _ordenar_puntos(puntos.astype("float32"))
-    # Si la carta está acostada, gira los puntos para que salga vertical
+    # La mejor: proporción más parecida a una carta, y entre parecidas, la más grande
+    candidatos.sort(key=lambda x: (round(x[0] / 0.03), -x[1]))
+    rect = candidatos[0][2] * escala
     ancho = np.linalg.norm(rect[1] - rect[0])
     alto = np.linalg.norm(rect[3] - rect[0])
-    if ancho > alto:
+    if ancho > alto:  # carta acostada: gira los puntos para que salga vertical
         rect = np.roll(rect, -1, axis=0)
     destino = np.array([[0, 0], [ANCHO, 0], [ANCHO, ALTO], [0, ALTO]], dtype="float32")
-    M = cv2.getPerspectiveTransform(rect, destino)
-    plana = cv2.warpPerspective(original, M, (ANCHO, ALTO))
+    M = cv2.getPerspectiveTransform(rect.astype("float32"), destino)
+    plana = cv2.warpPerspective(img, M, (ANCHO, ALTO))
     return Image.fromarray(cv2.cvtColor(plana, cv2.COLOR_BGR2RGB)), True
 
 

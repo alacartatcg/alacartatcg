@@ -10,13 +10,14 @@ Por cada foto:
   2. Te muestra las 3 cartas más parecidas para que elijas (o escribes los datos a mano).
   3. Te pregunta idioma, condición, acabado, precio, cantidad y una nota opcional.
   4. Guarda tu foto en img/cartas/ (WebP, 800 px, esquinas redondeadas con transparencia).
-  5. Agrega la carta a cartas.js (si ya existe igual, suma la cantidad y actualiza el precio)
-     y anota la fila en cartas-nuevas.csv para que la pegues en tu Google Sheet.
+  5. La anota en el catálogo inventario/cartas.csv (si ya existe igual, suma la cantidad y
+     actualiza el precio) y regenera cartas.js desde el catálogo.
 
 Reverso: si junto a "pika.jpg" hay "pika-reverso.jpg" (o "_reverso"), se agrega como foto extra.
+Formatos: JPG, PNG, WebP y HEIC (iPhone). Las HEIC se convierten a JPG junto al original, que se conserva.
 Fotos: frente de la carta sobre un fondo liso que contraste, sin reflejos fuertes.
 """
-import csv
+import datetime
 import re
 import unicodedata
 import sys
@@ -30,12 +31,8 @@ import reconocer as rc  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_FOTOS = RAIZ / "img" / "cartas"
-CSV_NUEVAS = RAIZ / "cartas-nuevas.csv"
-COLUMNAS_CSV = ["Carta", "Expansión", "Número", "Idioma", "Condición", "Acabado",
-                "Cantidad", "Precio Venta", "Imagen", "Fotos", "Nota", "Nuevo"]
-EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp"}  # HEIC del iPhone: exporta como JPG
+EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}  # HEIC (iPhone) se convierte a JPG solo
 REVERSO = re.compile(r"[-_ ]reverso$", re.I)
-EJEMPLO = "Ejemplo"  # expansión de las cartas de ejemplo de cartas.js
 
 IDIOMAS = {"e": "Español", "i": "Inglés", "j": "Japonés"}
 ACABADOS = {"n": "Normal", "h": "Holo", "r": "Reverse"}
@@ -66,6 +63,9 @@ def condicion(r):
 
 
 def precio(r):
+    """Vacío = sin precio todavía (la carta no se muestra en la tienda hasta que lo tenga)."""
+    if not r:
+        return 0
     n = cc.numero(r)
     return cc.entero_si_se_puede(n) if n and n > 0 else None
 
@@ -126,7 +126,15 @@ def fotos_de(args):
         else:
             print(f"No existe: {a}")
     # Los reversos no se procesan solos: se pegan a su frente
-    return [f for f in fotos if not REVERSO.search(f.stem)]
+    fotos = [f for f in fotos if not REVERSO.search(f.stem)]
+    # Las HEIC del iPhone se convierten a JPG (el original se conserva). Si ya hay un JPG con el
+    # mismo nombre (de una corrida anterior), se usa ese y no se procesa dos veces.
+    convertidas = []
+    for f in fotos:
+        j = rc.a_jpg(f)
+        if j not in convertidas:
+            convertidas.append(j)
+    return convertidas
 
 
 # ---------- Datos de la carta ----------
@@ -164,7 +172,7 @@ def pedir_datos(m):
         "idioma": idioma,
         "condicion": preguntar("Condición (NM, LP, MP, HP, DMG)", "NM", condicion),
         "acabado": preguntar("Acabado (n = Normal, h = Holo, r = Reverse)", "n", opcion(ACABADOS)),
-        "precio": preguntar("Precio (MXN)", "", precio),
+        "precio": preguntar("Precio en MXN (Enter = ponerlo después; no se publica sin precio)", "", precio),
         "stock": preguntar("Cantidad", 1, entero_positivo),
         "nota": preguntar("Nota de condición (opcional)", ""),
         "nuevo": si_no(preguntar("¿Marcar como nueva? (s/n)", "n")),
@@ -188,30 +196,16 @@ def slug(texto):
 
 # ---------- Guardar ----------
 
-def anotar_csv(c):
-    nuevo = not CSV_NUEVAS.exists()
-    with open(CSV_NUEVAS, "a", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        if nuevo:
-            w.writerow(COLUMNAS_CSV)
-        w.writerow([c["nombre"], c["expansion"], c["numero"], c["idioma"], c["condicion"], c["acabado"],
-                    c["stock"], c["precio"], c["imagen"], " | ".join(c["fotos"]), c["nota"],
-                    "si" if c["nuevo"] else ""])
-
-
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     fotos = fotos_de(sys.argv[1:])
     if not fotos:
-        sys.exit("No encontré fotos (.jpg, .png, .webp).")
+        sys.exit("No encontré fotos (.jpg, .png, .webp, .heic).")
     indice = rc.cargar_indice()
-    cartas = cc.leer_cartas()
-    fecha = cc.fecha_actual()
-    if any(c["expansion"] == EJEMPLO for c in cartas):
-        cartas = [c for c in cartas if c["expansion"] != EJEMPLO]
-        print("Quité las cartas de ejemplo de cartas.js.")
-    por_clave = {cc.clave(c): c for c in cartas}
+    fecha = cc.fecha_actual()  # agregar cartas no cambia "Precios actualizados el…"
+    filas, columnas = cc.leer_catalogo()
+    por_clave = {cc.clave(cc.carta_de_fila(f)): f for f in filas}
     agregadas = 0
 
     for n, foto in enumerate(fotos, 1):
@@ -225,18 +219,22 @@ def main():
             print("  Saltada.")
             continue
         c = pedir_datos(m)
-        fila = c  # lo que se anota en cartas-nuevas.csv: solo las piezas de esta foto
         k = cc.clave(c)
         if k in por_clave:
-            previa = por_clave[k]
-            previa["stock"] += c["stock"]
-            previa["precio"] = c["precio"]
-            previa["nota"] = c["nota"] or previa["nota"]
-            print(f"  Ya la tenías: ahora hay {previa['stock']}, a {previa['precio']}.")
-            if not previa["imagen"]:
-                previa["imagen"] = guardar_foto(img, recortada, nombre_archivo(c, m))
-            fila = {**c, "imagen": previa["imagen"], "fotos": previa["fotos"]}
-            c = previa
+            f = por_clave[k]
+            f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
+            if c["precio"]:  # sin precio nuevo, se queda el que ya tenía
+                f["Precio Venta"] = str(c["precio"])
+            if c["nota"]:
+                f["Nota"] = c["nota"]
+            if c["nuevo"]:
+                f["Nuevo"] = "si"
+            if m and not f.get("ID TCGdex"):
+                f["ID TCGdex"] = m["id"]
+            if not f.get("Imagen"):
+                f["Imagen"] = guardar_foto(img, recortada, nombre_archivo(c, m))
+            print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
+                  f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
         else:
             base = nombre_archivo(c, m)
             c["imagen"] = guardar_foto(img, recortada, base)
@@ -244,18 +242,22 @@ def main():
             if reverso:
                 img_r, rec_r = rc.recortar_carta(reverso)
                 c["fotos"] = [guardar_foto(img_r, rec_r, base + "-reverso")]
-            cartas.append(c)
-            por_clave[k] = c
+            f = cc.fila_de_carta(c)
+            f["ID TCGdex"] = m.get("id", "") if m else ""
+            f["Agregada"] = datetime.date.today().isoformat()
+            filas.append(f)
+            por_clave[k] = f
         # Se guarda después de cada carta, por si cortas a la mitad
-        cc.escribir(cartas, fecha)
-        anotar_csv(fila)
+        cc.escribir_catalogo(filas, columnas)
+        cc.regenerar_desde_catalogo(fecha)
         agregadas += 1
         print(f"  ✓ {c['nombre']} {c['numero']} ({c['expansion']}) · {c['condicion']} · {c['idioma']}")
+        if not f.get("Precio Venta"):
+            print("    Sin precio: no se muestra en la tienda hasta que se lo pongas en el catálogo.")
 
-    print(f"\nListo: {agregadas} carta(s) en cartas.js.")
+    print(f"\nListo: {agregadas} carta(s). Catálogo: {cc.CATALOGO.relative_to(RAIZ)} · tienda: cartas.js")
     if agregadas:
-        print(f"Pega las filas de {CSV_NUEVAS.name} en tu hoja de Google Sheets (y luego borra ese archivo),")
-        print("así la próxima vez que corras csv_a_cartas.py no se pierden.")
+        print("Si cambias precios o cantidades en el catálogo, corre: python3 scripts/csv_a_cartas.py")
 
 
 if __name__ == "__main__":

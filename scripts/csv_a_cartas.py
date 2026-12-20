@@ -2,11 +2,12 @@
 """Convierte la hoja de cartas sueltas (CSV exportado de Google Sheets) en cartas.js.
 
 Uso:
-    python3 scripts/csv_a_cartas.py ruta/a/cartas.csv
+    python3 scripts/csv_a_cartas.py                       # usa el catálogo inventario/cartas.csv
+    python3 scripts/csv_a_cartas.py ruta/a/cartas.csv     # o cualquier CSV (p. ej. exportado de Google Sheets)
 
 - Reescribe cartas.js completo y pone la fecha de hoy en "Precios actualizados el…".
 - Junta filas repetidas (misma carta, expansión, número, idioma, condición y acabado) sumando la cantidad.
-- Ignora filas vacías o sin precio.
+- Ignora filas vacías. Una carta sin precio se guarda con precio 0 y la tienda no la muestra hasta que lo tenga.
 - Conserva la imagen, las fotos y la nota que ya tenga cada carta en cartas.js si la hoja no las trae.
 - No publica costo, proveedor ni ubicación.
 
@@ -19,6 +20,7 @@ Columnas opcionales:
 Condición: NM, LP, MP, HP o DMG (también entiende Near Mint, Lightly Played, etc.).
 Acabado: Normal, Holo o Reverse (vacío = Normal).
 """
+import csv
 import datetime
 import json
 import re
@@ -31,6 +33,12 @@ from csv_a_productos import js, leer_filas, lista, numero, verdadero, entero_si_
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "cartas.js"
 MARCA = "const CARTAS = ["
+# Catálogo maestro de cartas: lo actualiza agregar_carta.py y de él sale cartas.js.
+# No se sube a GitHub (puede tener columnas privadas como costo); respáldalo o impórtalo en Google Sheets.
+CATALOGO = RAIZ / "inventario" / "cartas.csv"
+COLUMNAS_CATALOGO = ["Carta", "Expansión", "Número", "Idioma", "Condición", "Acabado",
+                     "Cantidad", "Precio Venta", "Imagen", "Fotos", "Nota", "Nuevo",
+                     "ID TCGdex", "Agregada"]
 
 CONDICIONES = {
     "nm": "NM", "near mint": "NM", "mint": "NM", "m": "NM",
@@ -64,6 +72,7 @@ const CARTAS_ACTUALIZADO = {fecha};
 //  - idioma: Español, Inglés, Japonés…
 //  - condicion: NM (casi perfecta), LP (poco uso), MP (uso moderado), HP (mucho uso), DMG (dañada)
 //  - acabado: Normal, Holo o Reverse
+//  - precio: en pesos. Si es 0 (sin precio todavía), la carta NO se muestra en la tienda.
 //  - stock: cuántas tienes de esa misma carta en esa condición e idioma (0 = "Agotado")
 //  - imagen: foto del frente, por ejemplo "img/cartas/cr-057-pikachu.webp"
 //  - fotos: fotos extra para el detalle (por ejemplo el reverso)
@@ -131,22 +140,27 @@ def leer_existentes():
     return resultado
 
 
+def carta_de_fila(fila):
+    """Datos que identifican la carta, normalizados (idioma, condición y acabado)."""
+    return {
+        "nombre": fila.get("Carta") or fila.get("Nombre") or "",
+        "expansion": fila.get("Expansión") or fila.get("Expansion") or "",
+        "numero": fila.get("Número") or fila.get("Numero") or "",
+        "idioma": normal(fila.get("Idioma"), IDIOMAS),
+        "condicion": normal(fila.get("Condición") or fila.get("Condicion"), CONDICIONES).upper() or "NM",
+        "acabado": normal(fila.get("Acabado"), ACABADOS),
+    }
+
+
 def construir(ruta_csv):
     existentes = leer_existentes()
     cartas = {}
     for fila in leer_filas(ruta_csv):
-        nombre = fila.get("Carta") or fila.get("Nombre") or ""
         precio = numero(fila.get("Precio Venta") or fila.get("Precio"))
-        if not nombre or precio is None or precio <= 0:
+        c = carta_de_fila(fila)
+        if not c["nombre"]:
             continue
-        c = {
-            "nombre": nombre,
-            "expansion": fila.get("Expansión") or fila.get("Expansion") or "",
-            "numero": fila.get("Número") or fila.get("Numero") or "",
-            "idioma": normal(fila.get("Idioma"), IDIOMAS),
-            "condicion": normal(fila.get("Condición") or fila.get("Condicion"), CONDICIONES).upper() or "NM",
-            "acabado": normal(fila.get("Acabado"), ACABADOS),
-        }
+        precio = precio if precio and precio > 0 else 0  # sin precio: se guarda, pero la tienda no la muestra
         k = clave(c)
         cantidad = int(numero(fila.get("Cantidad")) or 0)
         if k in cartas:
@@ -166,6 +180,60 @@ def construir(ruta_csv):
         })
         cartas[k] = c
     return list(cartas.values())
+
+
+def ordenar(cartas):
+    """Agrupa por expansión en el orden en que aparecen (dentro de cada una se respeta el orden)."""
+    orden_exp = {}
+    for c in cartas:
+        orden_exp.setdefault(c["expansion"], len(orden_exp))
+    return sorted(cartas, key=lambda c: orden_exp[c["expansion"]])
+
+
+# ---------- Catálogo (inventario/cartas.csv) ----------
+
+def fila_de_carta(c):
+    return {
+        "Carta": c["nombre"], "Expansión": c["expansion"], "Número": c["numero"],
+        "Idioma": c["idioma"], "Condición": c["condicion"], "Acabado": c["acabado"],
+        "Cantidad": str(c["stock"]), "Precio Venta": str(c["precio"]) if c["precio"] else "",
+        "Imagen": c["imagen"], "Fotos": " | ".join(c["fotos"]), "Nota": c["nota"],
+        "Nuevo": "si" if c["nuevo"] else "",
+    }
+
+
+def leer_catalogo():
+    """Regresa (filas, columnas). Si el catálogo no existe, lo crea con las cartas de cartas.js
+    (sin las de ejemplo) para no perder nada."""
+    if CATALOGO.is_file():
+        with open(CATALOGO, newline="", encoding="utf-8-sig") as f:
+            lector = csv.DictReader(f)
+            filas = [{k: (v or "") for k, v in fila.items() if k} for fila in lector]
+            columnas = list(lector.fieldnames or [])
+        # Columnas que falten se agregan al final; las tuyas (costo, ubicación…) se conservan
+        columnas += [c for c in COLUMNAS_CATALOGO if c not in columnas]
+        return filas, columnas
+    filas = [fila_de_carta(c) for c in leer_cartas() if c["expansion"] != "Ejemplo"]
+    escribir_catalogo(filas, COLUMNAS_CATALOGO)
+    print(f"Creé el catálogo {CATALOGO.relative_to(RAIZ)} con {len(filas)} carta(s) de cartas.js.")
+    return filas, list(COLUMNAS_CATALOGO)
+
+
+def escribir_catalogo(filas, columnas):
+    CATALOGO.parent.mkdir(exist_ok=True)
+    # utf-8 con BOM para que Excel y Google Sheets lean bien los acentos
+    with open(CATALOGO, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=columnas, extrasaction="ignore")
+        w.writeheader()
+        for fila in filas:
+            w.writerow({c: fila.get(c, "") for c in columnas})
+
+
+def regenerar_desde_catalogo(fecha=None):
+    """cartas.js a partir del catálogo. fecha=None pone la de hoy."""
+    cartas = ordenar(construir(CATALOGO))
+    escribir(cartas, fecha)
+    return cartas
 
 
 def escribir(cartas, fecha=None):
@@ -188,19 +256,14 @@ def escribir(cartas, fecha=None):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) > 2:
         sys.exit(__doc__)
-    ruta = Path(sys.argv[1])
+    ruta = Path(sys.argv[1]) if len(sys.argv) == 2 else CATALOGO
     if not ruta.is_file():
         sys.exit(f"No existe el archivo: {ruta}")
-    cartas = construir(ruta)
+    cartas = ordenar(construir(ruta))
     if not cartas:
-        sys.exit("No encontré cartas con precio en el CSV; no se modificó nada.")
-    # Agrupar por expansión en el orden en que aparecen en la hoja (el orden dentro se respeta)
-    orden_exp = {}
-    for c in cartas:
-        orden_exp.setdefault(c["expansion"], len(orden_exp))
-    cartas.sort(key=lambda c: orden_exp[c["expansion"]])
+        sys.exit("No encontré cartas en el CSV; no se modificó nada.")
     escribir(cartas)
     piezas = sum(c["stock"] for c in cartas)
     print(f"Listo: {len(cartas)} cartas, {piezas} piezas -> {SALIDA.relative_to(RAIZ)}")

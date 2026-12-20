@@ -1,5 +1,6 @@
 # Fotos originales pesadas; en la tienda se usan las copias .webp de img/
 reference/originales/
 scripts/indice/
-cartas-nuevas.csv
+# Catálogo de cartas (puede tener costo u otras columnas privadas; el repo es público)
+inventario/
 __pycache__/

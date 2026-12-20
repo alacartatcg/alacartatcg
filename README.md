@@ -38,10 +38,20 @@ Lo más fácil es llevarlas en una hoja aparte de tu Google Sheet con estas colu
 y, opcionales, `Imagen`, `Fotos` (separadas con `|`, por ejemplo el reverso), `Nota` y `Nuevo`.
 - Condición: `NM`, `LP`, `MP`, `HP` o `DMG`. Acabado: `Normal`, `Holo` o `Reverse`.
 - Puedes tener otras columnas (costo, ubicación…): no se publican.
+- Una carta sin precio se guarda, pero **no se muestra en la tienda** hasta que le pongas precio.
 
-Descarga esa hoja como CSV (**Archivo → Descargar → CSV**) y corre:
-`python3 scripts/csv_a_cartas.py cartas.csv`
-Eso reescribe `cartas.js` y pone la fecha de hoy en "Precios actualizados el…". Si una fila no trae foto o nota, se conserva la que ya tenía.
+### Catálogo de cartas (`inventario/cartas.csv`)
+Es la lista maestra de tus cartas, y `cartas.js` (lo que ve la tienda) se genera desde ella.
+- El escáner (`agregar_carta.py`) lo actualiza solo: agrega la carta o suma la cantidad si ya la tenías.
+- Para cambiar precios o cantidades, edita el CSV (con Excel, Numbers o importándolo en Google Sheets) y corre:
+  `python3 scripts/csv_a_cartas.py`
+  Eso reescribe `cartas.js` y pone la fecha de hoy en "Precios actualizados el…".
+- Puedes agregarle tus propias columnas (costo, ubicación, dónde la compraste…): se conservan y **no se publican**.
+- Columnas extra que llena el escáner: `ID TCGdex` (por ejemplo `me04-091`) y `Agregada` (fecha).
+- **No se sube a GitHub** (está en `.gitignore`, porque el repo es público), así que respáldalo: súbelo a Google Drive o impórtalo en tu Google Sheet.
+
+Si prefieres trabajar en Google Sheets: **Archivo → Importar** el CSV, edita ahí y, para regresar, **Archivo → Descargar → CSV** y guárdalo como `inventario/cartas.csv` (o corre `python3 scripts/csv_a_cartas.py ruta/al/archivo.csv`).
+Si una fila no trae foto o nota, se conserva la que ya tenía en `cartas.js`.
 
 Fotos de cartas: guárdalas en `img/cartas/` en WebP (~800 px), con nombres cortos, por ejemplo `img/cartas/cr-057-pikachu.webp`. Usa fotos tuyas de la carta real.
 
@@ -67,10 +77,10 @@ Para agregar cartas:
 - Por cada foto te muestra las 3 cartas más parecidas; eliges con Enter (la primera), 2, 3, `m` (la escribes a mano) o `s` (saltar).
 - El nombre sale en el idioma de la carta cuando TCGdex lo tiene (por ejemplo "Nido Ball" en español).
 - Si hay `pika.jpg` y `pika-reverso.jpg`, el reverso se agrega como segunda foto.
-- Guarda tu foto en `img/cartas/` (WebP, ~800 px) y la carta en `cartas.js`. Si ya tenías esa misma carta, suma la cantidad.
-- Anota cada carta en `cartas-nuevas.csv`: **pega esas filas en tu Google Sheet** y borra el archivo. Si no, la próxima vez que corras `csv_a_cartas.py` desde la hoja esas cartas desaparecen.
+- Guarda tu foto en `img/cartas/` (WebP, ~800 px), anota la carta en el catálogo `inventario/cartas.csv` (si ya la tenías, suma la cantidad) y regenera `cartas.js`.
+- El precio lo puedes dejar vacío (Enter) y ponerlo después en el catálogo; sin precio la carta no se muestra.
 
-Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Si la foto es HEIC (iPhone), expórtala como JPG. Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.
+Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Las fotos HEIC del iPhone se convierten solas a JPG (junto al original, que se conserva). Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.
 
 Las imágenes oficiales solo se usan en tu computadora para comparar (`scripts/indice/`, no se sube); en la tienda solo se ven tus fotos.
 
