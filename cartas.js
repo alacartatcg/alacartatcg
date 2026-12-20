@@ -7,7 +7,7 @@
 // ============================================================
 
 // Fecha en que revisaste los precios (año-mes-día). Se muestra como "Precios actualizados el…".
-const CARTAS_ACTUALIZADO = "2026-12-17";
+const CARTAS_ACTUALIZADO = "2026-12-20";
 
 // Cada carta es un bloque entre llaves { }.
 //  - numero: el número de colección impreso en la carta, por ejemplo "057/165"
@@ -35,5 +35,37 @@ const CARTAS = [
     fotos: [],
     nota: "",
     nuevo: false,
+  },
+
+  // ---------- SVP Black Star Promos ----------
+  {
+    nombre: "Kyogre ex",
+    expansion: "SVP Black Star Promos",
+    numero: "178/225",
+    idioma: "Inglés",
+    condicion: "NM",
+    acabado: "Holo",
+    precio: 25,
+    stock: 1,
+    imagen: "img/cartas/svp-178-en-nm-holo.webp",
+    fotos: [],
+    nota: "",
+    nuevo: false,
+  },
+
+  // ---------- 30th Celebration ----------
+  {
+    nombre: "Chandelure",
+    expansion: "30th Celebration",
+    numero: "137/128",
+    idioma: "Inglés",
+    condicion: "NM",
+    acabado: "Holo",
+    precio: 30,
+    stock: 1,
+    imagen: "img/cartas/30th-137-en-nm-holo.webp",
+    fotos: [],
+    nota: "",
+    nuevo: true,
   },
 ];
