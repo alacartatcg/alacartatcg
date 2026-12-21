@@ -1,0 +1,11 @@
+# Dependencias del escáner de cartas (scripts/reconocer.py y scripts/agregar_carta.py).
+# La tienda NO las necesita: es solo para tu computadora.
+#   python3 -m venv ~/.venvs/escaner
+#   ~/.venvs/escaner/bin/pip install -r scripts/requirements-escaner.txt
+torch
+timm
+opencv-python-headless
+numpy
+pillow
+requests
+pillow-heif

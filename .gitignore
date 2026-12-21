@@ -1,2 +1,7 @@
-# Fotos originales pesadas; en la tienda se usan las copias .webp de img/
+# Fotos originales pesadas (productos y cartas sueltas); en la tienda se usan las copias .webp de img/
 reference/originales/
+reference/singles/
+scripts/indice/
+# Catálogo de cartas (puede tener costo u otras columnas privadas; el repo es público)
+inventario/
+__pycache__/

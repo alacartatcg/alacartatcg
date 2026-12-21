@@ -30,10 +30,66 @@ Todo lo que cambia está en **`productos.js`**:
 
 Las fotos van en una carpeta `img/` (créala) y las referencias así: `imagen: "img/etb-1.jpg"`.
 
+## Cartas sueltas (singles)
+Las cartas sueltas salen en la pestaña **Cartas sueltas** y están en **`cartas.js`** (si está vacío, la pestaña no aparece). El pedido es uno solo: el cliente puede juntar producto sellado y cartas en el mismo mensaje.
+
+Lo más fácil es llevarlas en una hoja aparte de tu Google Sheet con estas columnas:
+`Carta`, `Expansión`, `Número`, `Idioma`, `Condición`, `Acabado`, `Cantidad`, `Precio Venta`
+y, opcionales, `Imagen`, `Fotos` (separadas con `|`, por ejemplo el reverso), `Nota` y `Nuevo`.
+- Condición: `NM`, `LP`, `MP`, `HP` o `DMG`. Acabado: `Normal`, `Holo` o `Reverse`.
+- Puedes tener otras columnas (costo, ubicación…): no se publican.
+- Una carta sin precio se guarda, pero **no se muestra en la tienda** hasta que le pongas precio.
+
+### Catálogo de cartas (`inventario/cartas.csv`)
+Es la lista maestra de tus cartas, y `cartas.js` (lo que ve la tienda) se genera desde ella.
+- El escáner (`agregar_carta.py`) lo actualiza solo: agrega la carta o suma la cantidad si ya la tenías.
+- Para cambiar precios o cantidades, edita el CSV (con Excel, Numbers o importándolo en Google Sheets) y corre:
+  `python3 scripts/csv_a_cartas.py`
+  Eso reescribe `cartas.js` y pone la fecha de hoy en "Precios actualizados el…".
+- Puedes agregarle tus propias columnas (costo, ubicación, dónde la compraste…): se conservan y **no se publican**.
+- Columnas extra que llena el escáner: `ID TCGdex` (por ejemplo `me04-091`) y `Agregada` (fecha).
+- **No se sube a GitHub** (está en `.gitignore`, porque el repo es público), así que respáldalo: súbelo a Google Drive o impórtalo en tu Google Sheet.
+
+Si prefieres trabajar en Google Sheets: **Archivo → Importar** el CSV, edita ahí y, para regresar, **Archivo → Descargar → CSV** y guárdalo como `inventario/cartas.csv` (o corre `python3 scripts/csv_a_cartas.py ruta/al/archivo.csv`).
+Si una fila no trae foto o nota, se conserva la que ya tenía en `cartas.js`.
+
+Fotos de cartas: guárdalas en `img/cartas/` en WebP (~800 px), con nombres cortos, por ejemplo `img/cartas/cr-057-pikachu.webp`. Usa fotos tuyas de la carta real.
+
+El enlace de cada carta (`#carta-…`) se arma con expansión, número, idioma, condición y acabado, así que no cambia si reordenas la hoja.
+
+### Agregar cartas con foto (escáner)
+Con una foto de la carta, el escáner la recorta, la endereza, la reconoce y te pregunta solo lo que no se ve en la foto (idioma, condición, acabado, precio y cantidad).
+
+Una sola vez, instala el entorno:
+```
+python3 -m venv ~/.venvs/escaner
+~/.venvs/escaner/bin/pip install -r scripts/requirements-escaner.txt
+```
+Y descarga el índice de las expansiones que vendes (una vez por expansión, tarda un par de minutos):
+```
+~/.venvs/escaner/bin/python scripts/reconocer.py sets            # lista de expansiones y su id (me04 = Chaos Rising)
+~/.venvs/escaner/bin/python scripts/reconocer.py indexar me04 me06
+```
+Para agregar cartas:
+```
+~/.venvs/escaner/bin/python scripts/agregar_carta.py carpeta-de-fotos/
+```
+- Por cada foto te muestra las 3 cartas más parecidas; eliges con Enter (la primera), 2, 3, `m` (la escribes a mano) o `s` (saltar).
+- El nombre sale en el idioma de la carta cuando TCGdex lo tiene (por ejemplo "Nido Ball" en español).
+- Si hay `pika.jpg` y `pika-reverso.jpg`, el reverso se agrega como segunda foto.
+- Guarda tu foto en `img/cartas/` (WebP, ~800 px), anota la carta en el catálogo `inventario/cartas.csv` (si ya la tenías, suma la cantidad) y regenera `cartas.js`.
+- El precio lo puedes dejar vacío (Enter) y ponerlo después en el catálogo; sin precio la carta no se muestra.
+
+Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Las fotos HEIC del iPhone se convierten solas a JPG (junto al original, que se conserva). Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.
+
+Las imágenes oficiales solo se usan en tu computadora para comparar (`scripts/indice/`, no se sube); en la tienda solo se ven tus fotos.
+
+La fecha "Precios actualizados el…" del producto sellado está en `CONFIG.actualizado` de `productos.js` (también en `admin.html`).
+
 ## Cómo publicarla en GitHub Pages (gratis)
 1. Crea una cuenta en https://github.com si no tienes.
 2. Botón **New repository** → nombre, por ejemplo `tienda-tcg` → **Public** → Create.
-3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js`, `robots.txt`, `sitemap.xml` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
+3. En el repositorio: **Add file → Upload files** y sube `index.html`, `styles.css`, `productos.js`, `cartas.js`, `robots.txt`, `sitemap.xml` (y la carpeta `img/` con tus fotos). Haz clic en **Commit changes**.
 4. Ve a **Settings → Pages**. En *Source* elige **Deploy from a branch**, rama **main**, carpeta **/ (root)** y guarda.
 5. En 1 o 2 minutos tu página estará en `https://TU-USUARIO.github.io/tienda-tcg/`.
 

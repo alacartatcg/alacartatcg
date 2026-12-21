@@ -2,9 +2,13 @@
 """Convierte el inventario (CSV exportado de Google Sheets) en productos.js.
 
 Uso:
-    python3 scripts/csv_a_productos.py ruta/al/inventario.csv
+    python3 scripts/csv_a_productos.py ruta/al/inventario.csv [ruta/al/catalogo.csv]
 
-- Conserva intacto el bloque CONFIG de productos.js (solo reescribe PRODUCTOS).
+- El segundo CSV es opcional: un catálogo con columnas Producto, Expansión y Descripción (y opcional Contenido,
+  separado con |). Se cruza con el inventario por nombre + expansión y sus textos reemplazan a los actuales.
+  Si el catálogo repite un producto + expansión con textos distintos, se usa el primero y se avisa.
+
+- Conserva el bloque CONFIG de productos.js (solo reescribe PRODUCTOS y pone la fecha de hoy en CONFIG.actualizado).
 - Junta filas repetidas (mismo producto, expansión y precio) sumando la cantidad.
 - Ignora filas vacías, de totales o sin precio.
 - Conserva la imagen, la descripción, el contenido y las fotos extra que ya tenga cada producto en productos.js
@@ -21,6 +25,7 @@ Columnas opcionales que puedes agregar a tu hoja:
     Fotos       -> fotos extra, separadas con |     p. ej. img/a.jpg | img/b.jpg
 """
 import csv
+import datetime
 import json
 import re
 import sys
@@ -113,7 +118,30 @@ def lista(texto):
     return [x.strip() for x in (texto or "").split("|") if x.strip()]
 
 
-def construir(ruta_csv):
+def leer_catalogo(ruta):
+    """(nombre, expansión) -> {"descripcion": ..., "contenido": [...]} desde el CSV del catálogo."""
+    resultado = {}
+    for fila in leer_filas(ruta):
+        original = fila.get("Producto", "")
+        if not original:
+            continue
+        clave = (normalizar_nombre(original), fila.get("Expansión", ""))
+        datos = {}
+        if fila.get("Descripción"):
+            datos["descripcion"] = fila["Descripción"]
+        if fila.get("Contenido"):
+            datos["contenido"] = lista(fila["Contenido"])
+        if clave in resultado:
+            if resultado[clave] != datos:
+                print(f"Aviso: '{clave[0]}' ({clave[1]}) aparece repetido en el catálogo con textos distintos; "
+                      "se usó el primero.")
+            continue
+        resultado[clave] = datos
+    return resultado
+
+
+def construir(ruta_csv, catalogo=None):
+    catalogo = catalogo or {}
     existentes = leer_detalles_existentes()
     grupos = {}  # (nombre, expansion, precio) -> dict
     for fila in leer_filas(ruta_csv):
@@ -139,6 +167,7 @@ def construir(ruta_csv):
             grupos[clave]["descripcion"] = fila.get("Descripción") or previo.get("descripcion", DESCRIPCION_DEFECTO)
             grupos[clave]["contenido"] = lista(fila.get("Contenido")) or previo.get("contenido", [])
             grupos[clave]["fotos"] = lista(fila.get("Fotos")) or previo.get("fotos", [])
+            grupos[clave].update(catalogo.get((nombre, expansion), {}))
         g = grupos[clave]
         g["stock"] += int(cantidad)
         g["imagen"] = g["imagen"] or fila.get("Imagen", "")
@@ -165,6 +194,9 @@ def escribir(productos):
     if MARCA not in actual:
         sys.exit(f"No encontré '{MARCA}' en {SALIDA}; no se modificó nada.")
     encabezado = actual[: actual.index(MARCA)]
+    # "Precios actualizados el…": se pone la fecha de hoy
+    encabezado = re.sub(r'^(  actualizado: )".*?",$', lambda m: f'{m.group(1)}"{datetime.date.today().isoformat()}",',
+                        encabezado, flags=re.M)
 
     lineas = [MARCA]
     expansion_previa = None
@@ -183,12 +215,18 @@ def escribir(productos):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     ruta = Path(sys.argv[1])
     if not ruta.is_file():
         sys.exit(f"No existe el archivo: {ruta}")
-    productos = construir(ruta)
+    catalogo = None
+    if len(sys.argv) == 3:
+        ruta_cat = Path(sys.argv[2])
+        if not ruta_cat.is_file():
+            sys.exit(f"No existe el archivo: {ruta_cat}")
+        catalogo = leer_catalogo(ruta_cat)
+    productos = construir(ruta, catalogo)
     if not productos:
         sys.exit("No encontré productos con precio en el CSV; no se modificó nada.")
     escribir(productos)

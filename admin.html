@@ -149,6 +149,10 @@
         <div class="campo"><label for="c-eslogan">Eslogan</label><input type="text" id="c-eslogan"></div>
         <div class="campo"><label for="c-notaEntrega">Nota de entrega</label><input type="text" id="c-notaEntrega"></div>
         <div class="campo"><label for="c-moneda">Moneda</label><input type="text" id="c-moneda" maxlength="3"></div>
+        <div class="campo">
+          <label for="c-actualizado">Precios actualizados el</label><input type="date" id="c-actualizado">
+          <p class="ayuda">Cámbiala cuando revises precios; se ve en la tienda.</p>
+        </div>
       </div>
     </div>
 
@@ -236,7 +240,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const CLAVE = "tcg-admin-borrador";
-    const CAMPOS_CONFIG = ["tienda", "eslogan", "whatsapp", "moneda", "notaEntrega"];
+    const CAMPOS_CONFIG = ["tienda", "eslogan", "whatsapp", "moneda", "notaEntrega", "actualizado"];
 
     // Lo que está en productos.js (lo publicado)
     const original = { config: { ...CONFIG }, productos: PRODUCTOS.map(p => ({ ...p })) };
@@ -478,6 +482,8 @@ const CONFIG = {
   whatsapp: ${s(c.whatsapp)},
   moneda: ${s(c.moneda || "MXN")},
   notaEntrega: ${s(c.notaEntrega)},
+  // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
+  actualizado: ${s(c.actualizado)},
 };
 
 // Cada producto es un bloque entre llaves { }.
