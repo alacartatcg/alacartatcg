@@ -879,3 +879,5 @@ footer p { margin: 0.4em 0; }
   .actualizado { margin-left: 0; flex-basis: 100%; }
   .detalle-caja.carta .foto.grande { max-height: 52vh; }
 }
+
+.nota:empty { display: none; }

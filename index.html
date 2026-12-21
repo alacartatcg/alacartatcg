@@ -85,7 +85,6 @@
           <input type="checkbox" id="disponibles">
           <span>Solo disponibles</span>
         </label>
-        <p class="actualizado" id="actualizado"></p>
       </div>
       <p class="guia-condicion" id="guia-condicion" hidden>
         <strong>Condición:</strong> NM casi perfecta · LP poco uso · MP uso moderado · HP mucho uso · DMG dañada
@@ -143,7 +142,7 @@
     document.title = "Pokémon TCG en venta en México · " + CONFIG.tienda;
     $("titulo").textContent = CONFIG.tienda;
     $("eslogan").textContent = CONFIG.eslogan;
-    $("nota").textContent = CONFIG.notaEntrega;
+    $("nota").textContent = CONFIG.notaEntrega || ""; // vacío = no se muestra
     $("moneda").textContent = CONFIG.moneda;
 
     const dinero = new Intl.NumberFormat("es-MX", {
@@ -409,7 +408,6 @@
       // "Número de colección" solo tiene sentido en cartas
       if (cartas) { if (!opcionNumero.parentNode) $("orden").appendChild(opcionNumero); }
       else { if ($("orden").value === "numero") $("orden").value = "destacados"; opcionNumero.remove(); }
-      $("actualizado").textContent = textoFecha(cartas ? FECHA_CARTAS : CONFIG.actualizado);
       pintarFiltros();
       pintar();
     }
