@@ -21,6 +21,14 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 - **Gradeadas** (PSA/CGC/Beckett + calificación): campos nuevos en `cartas.js`, el script y la ficha.
 - **Rareza** como filtro (campo opcional `rareza`), si se empieza a llevar en la hoja.
 
+## Ventas tipo "claim" (apartado de cartas)
+Idea tomada de otra tienda (Dojo Vault): ventas de un día donde la carta pasa a "en tratos" al darle "Pedir", nadie más puede comprarla, y si no se paga en un plazo (ej. hasta el día siguiente) se libera sola. Al pagar, el dueño la marca como "agotado" y le llega un aviso por WhatsApp con los datos.
+- **Viabilidad**: técnicamente alta, pero necesita estado compartido en tiempo real, o sea un backend. GitHub Pages no lo permite y hoy el estado vive en `localStorage` y en `productos.js`/`cartas.js`.
+- **Opción 1 (manual, sin backend)**: el pedido ya llega por WhatsApp; el dueño pone `stock: 0` y hace push. Mejora mínima: un campo `apartada` en `cartas.js` que muestre "En tratos" en la ficha (tocaría `index.html`, `scripts/csv_a_cartas.py` y `agregar_carta.py`). Riesgo: dos personas pueden pedir la misma carta.
+- **Opción 2 (backend gratuito ligero)**: Firebase/Firestore o Supabase guardando por carta `disponible`, `en tratos`, `pagada` y `vence`. Requiere reserva atómica, expiración revisada al leer, validar el carrito al pedir y un panel protegido para marcar "pagado". Rompe "sin backend"; el repo es público, así que las llaves quedarían visibles y hay que proteger con reglas de seguridad y un límite por dispositivo.
+- **Opción 3 (réplica completa)**: cuentas, historial, concepto de transferencia y aviso automático. No se recomienda para el tamaño actual.
+- **Pendiente de decidir**: volumen esperado de pedidos simultáneos; con eso se elige entre la opción 1 y la 2.
+
 ## Fotos
 - **Mover la optimización de fotos a un script** (`scripts/`) para convertir los PNG de `reference/originales/` a WebP; hoy se hace a mano con Pillow.
 - **Fotos que faltan** de varios productos (ver `CLAUDE.md`).

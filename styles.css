@@ -269,6 +269,12 @@ header p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* En cartas la expansión puede ser larga: que baje de línea en vez de cortarse */
+.card.carta .card-top .cat {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
 
 /* Foto enmarcada, como carta dentro de su funda */
 .foto {
