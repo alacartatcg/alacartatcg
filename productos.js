@@ -12,7 +12,7 @@ const CONFIG = {
   moneda: "MXN",
   notaEntrega: "Entrega personal por acuerdo (solo Querétaro)",
   // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
-  actualizado: "2026-12-21",
+  actualizado: "2026-12-23",
 };
 
 // Cada producto es un bloque entre llaves { }.
@@ -131,7 +131,7 @@ const PRODUCTOS = [
     nombre: "Elite Trainer Box",
     detalle: "30th Anniversary",
     categoria: "Elite Trainer Box",
-    precio: 1600,
+    precio: 1700,
     stock: 1,
     imagen: "img/30th-elite-trainer-box.webp",
     nuevo: false,
@@ -179,7 +179,7 @@ const PRODUCTOS = [
     nombre: "Booster Bundle",
     detalle: "30th Anniversary",
     categoria: "Booster Bundle",
-    precio: 800,
+    precio: 850,
     stock: 1,
     imagen: "img/30th-booster-bundle.webp",
     nuevo: false,
@@ -216,7 +216,7 @@ const PRODUCTOS = [
     detalle: "30th Anniversary",
     categoria: "Colecciones",
     precio: 650,
-    stock: 2,
+    stock: 1,
     imagen: "img/30th-greninja-ex-tin.webp",
     nuevo: true,
     descripcion: "Lata metálica coleccionable con 1 carta promo holográfica de Greninja ex, 4 sobres de mejora de 30th Celebration y código TCG Live.",
@@ -325,7 +325,7 @@ const PRODUCTOS = [
     nombre: "Booster Bundle",
     detalle: "Delta Reign",
     categoria: "Booster Bundle",
-    precio: 750,
+    precio: 700,
     stock: 3,
     imagen: "img/delta-reign-booster-bundle.webp",
     nuevo: true,
