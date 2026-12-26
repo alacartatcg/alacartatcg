@@ -72,6 +72,9 @@
         <label class="orden" id="caja-acabado"><span>Acabado</span><select id="f-acabado"></select></label>
       </div>
       <div class="controles-2">
+        <label class="orden" id="caja-set">
+          <span>Colección</span><select id="f-set"></select>
+        </label>
         <label class="orden">
           <span>Ordenar</span>
           <select id="orden">
@@ -376,6 +379,14 @@
       $(sel).addEventListener("change", pintar);
     });
 
+    // Lista de colección (set) del producto sellado: sale de "detalle" en productos.js.
+    // Orden: del más nuevo al más viejo según CONFIG.ordenSets; los que no estén ahí van al final.
+    const ordenSets = CONFIG.ordenSets || [];
+    const posSet = (v) => ordenSets.includes(v) ? ordenSets.indexOf(v) : 999;
+    const SETS = [...new Set(PRODUCTOS.map(p => p.detalle).filter(Boolean))].sort((a, b) => posSet(a) - posSet(b));
+    $("f-set").innerHTML = `<option value="">Todas</option>` + SETS.map(v => `<option value="${v}">${v}</option>`).join("");
+    $("f-set").addEventListener("change", pintar);
+
     // Orden por número de colección: por expansión (como aparecen en cartas.js) y luego por número
     const posExpansion = new Map(CHIPS.cartas.valores.map((e, k) => [e, k]));
     const numColeccion = (c) => parseInt(String(c.numero || "").replace(/^\D+/, ""), 10) || 0;
@@ -405,6 +416,7 @@
       if (cambio) $("buscar").value = "";
       $("filtros-carta").hidden = !cartas || SELECTS.every(s => $(s.caja).hidden);
       $("guia-condicion").hidden = !cartas;
+      $("caja-set").hidden = cartas || SETS.length < 2;
       // "Número de colección" solo tiene sentido en cartas
       if (cartas) { if (!opcionNumero.parentNode) $("orden").appendChild(opcionNumero); }
       else { if ($("orden").value === "numero") $("orden").value = "destacados"; opcionNumero.remove(); }
@@ -424,12 +436,14 @@
       const soloDisponibles = $("disponibles").checked;
       const cmp = ORDENES[$("orden").value] || ORDENES.destacados;
       const { campo, todos } = CHIPS[vista];
+      const setSel = vista === "sellado" ? $("f-set").value : "";
       const selects = vista === "cartas" ? SELECTS.map(s => [s.campo, $(s.sel).value]).filter(([, v]) => v) : [];
 
       const lista = ITEMS.filter(it =>
         it.tipo === vista &&
         (chipActivo[vista] === todos || it[campo] === chipActivo[vista]) &&
         selects.every(([c, v]) => it[c] === v) &&
+        (!setSel || it.detalle === setSel) &&
         (!soloDisponibles || it.stock > 0) &&
         sinAcentos([it.nombre, it.detalle, it.categoria, it.expansion, it.numero, it.idioma, it.condicion, it.acabado].filter(Boolean).join(" ")).toLowerCase().includes(q)
       // Los agotados siempre van al final
