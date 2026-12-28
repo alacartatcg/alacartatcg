@@ -12,10 +12,10 @@ const CONFIG = {
   moneda: "MXN",
   // Orden de la lista "Colección" en la tienda: del set más nuevo al más viejo.
   // Al agregar un set nuevo, ponlo al principio (si no está aquí, sale al final).
-  ordenSets: ["Delta Reign", "30th Anniversary", "Pitch Black", "Chaos Rising", "Ascended Heroes"],
+  ordenSets: ["Aura Seeker", "Delta Reign", "30th Anniversary", "Pitch Black", "Chaos Rising", "Ascended Heroes"],
   notaEntrega: "Entrega personal por acuerdo (solo Querétaro)",
   // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
-  actualizado: "2026-12-23",
+  actualizado: "2026-12-28",
 };
 
 // Cada producto es un bloque entre llaves { }.
@@ -27,6 +27,20 @@ const CONFIG = {
 //  - contenido: lista de lo que incluye, por ejemplo ["9 sobres", "65 micas"]. Si queda vacía no se muestra.
 //  - fotos: fotos extra para la galería del producto (la de "imagen" va primero), por ejemplo ["img/etb-real-1.jpg"].
 const PRODUCTOS = [
+  // ---------- Aura Seeker ----------
+  {
+    nombre: "Booster Box",
+    detalle: "Aura Seeker",
+    categoria: "Booster Box",
+    precio: 2100,
+    stock: 1,
+    imagen: "img/aura-seeker-booster-box.webp",
+    nuevo: true,
+    descripcion: "Caja sellada japonesa de la expansión M7 Aura Seeker con 30 sobres de 5 cartas cada uno (150 cartas en total), protagonizada por Mega-Lucario Z ex.",
+    contenido: [],
+    fotos: [],
+  },
+
   // ---------- Chaos Rising ----------
   {
     nombre: "Elite Trainer Box",
@@ -210,7 +224,7 @@ const PRODUCTOS = [
     stock: 2,
     imagen: "img/30th-sylveon-ex-tin.webp",
     nuevo: true,
-    descripcion: "Lata metálica coleccionable con 1 carta promo holográfica de Sylveon ex, 4 sobres de mejora de 30th Celebration y código TCG Live.",
+    descripcion: "Lata metálica coleccionable con 4 sobres de mejora de 30th Celebration, 1 carta promo holográfica de Sylveon ex y código TCG Live.",
     contenido: [],
     fotos: [],
   },
@@ -222,7 +236,7 @@ const PRODUCTOS = [
     stock: 1,
     imagen: "img/30th-greninja-ex-tin.webp",
     nuevo: true,
-    descripcion: "Lata metálica coleccionable con 1 carta promo holográfica de Greninja ex, 4 sobres de mejora de 30th Celebration y código TCG Live.",
+    descripcion: "Lata metálica coleccionable con 4 sobres de mejora de 30th Celebration, 1 carta promo holográfica de Greninja ex y código TCG Live.",
     contenido: [],
     fotos: [],
   },
@@ -319,7 +333,7 @@ const PRODUCTOS = [
     precio: 1000,
     stock: 1,
     imagen: "img/delta-reign-elite-trainer-box.webp",
-    nuevo: true,
+    nuevo: false,
     descripcion: "9 sobres de mejora en español, 1 carta promo full-art de Kyogre, 65 fundas, 40 energías, guía, dados, moneda, caja con divisores y código TCG Live.",
     contenido: [],
     fotos: [],
@@ -331,9 +345,10 @@ const PRODUCTOS = [
     precio: 700,
     stock: 3,
     imagen: "img/delta-reign-booster-bundle.webp",
-    nuevo: true,
+    nuevo: false,
     descripcion: "Caja sellada con 6 sobres de mejora de la expansión Delta Reign.",
     contenido: [],
     fotos: [],
   },
+
 ];

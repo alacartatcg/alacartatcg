@@ -7,7 +7,7 @@
 // ============================================================
 
 // Fecha en que revisaste los precios (año-mes-día). Se muestra como "Precios actualizados el…".
-const CARTAS_ACTUALIZADO = "2026-12-20";
+const CARTAS_ACTUALIZADO = "2026-12-27";
 
 // Cada carta es un bloque entre llaves { }.
 //  - numero: el número de colección impreso en la carta, por ejemplo "057/165"
