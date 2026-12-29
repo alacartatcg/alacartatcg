@@ -175,13 +175,18 @@ def indexar(set_id):
     datos = _get(f"{API}/en/sets/{set_id}")
     total = (datos.get("cardCount") or {}).get("official") or 0
     cartas = datos.get("cards", [])
+    serie = (datos.get("serie") or {}).get("id")
     print(f"{datos['name']} ({set_id}): indexando {len(cartas)} cartas…")
     vectores, meta = [], []
     for k, c in enumerate(cartas, 1):
-        if not c.get("image"):
+        # Algunas expansiones (p. ej. promos) no traen "image": se arma con la serie.
+        base = c.get("image")
+        if not base and serie:
+            base = f"https://assets.tcgdex.net/en/{serie}/{set_id}/{c['localId']}"
+        if not base:
             continue
         try:
-            r = requests.get(c["image"] + "/low.webp", timeout=15)
+            r = requests.get(base + "/low.webp", timeout=15)
             if r.status_code != 200:
                 continue
             vectores.append(vector(Image.open(BytesIO(r.content))))

@@ -42,8 +42,16 @@ Publicado el 2026-12-13 en GitHub Pages: repo público `alacartatcg/alacartatcg`
 
 Git: este repo usa la cuenta `alacartatcg` y el correo noreply de GitHub (`368756686+alacartatcg@users.noreply.github.com`), configurados solo en este repo. No usar el correo del trabajo. Antes de hacer push, revisar con `gh auth status` que la cuenta activa sea `alacartatcg` (`gh auth switch --user alacartatcg`).
 
+Ya no se hacen commits directos en `main`: crear una rama, hacer el commit ahí y abrir un PR (como `filtro-por-set`). Si el dueño pide un commit estando en `main`, avisar y proponer rama + PR.
+
+## Redes sociales (Instagram)
+- Usuario elegido: **`alacartatcg.mx`** (coincide con el repo/cuenta de GitHub y con el dominio que se querría comprar). El perfil `alacarta.tcg` también existe: se deja sin publicar con una bio que apunte al oficial, para que nadie más tome el nombre.
+- Foto de perfil: `img/logo/logo2-instagram.png` y `.jpg` (1080x1080, logo centrado sobre el papel crema `#f4f0e6`). La fuente de mayor resolución es `reference/originales/logo/logo2.jpeg` (2048x2048); el WebP del sitio es de solo 319x450 y sale algo borroso al ampliar.
+- Enlace del perfil: la URL de la tienda. Bio sugerida: "Tu mesa de Pokémon TCG, a la carta 🎴 / ETBs, sobres y cartas sueltas / 📍 Entrega personal en Querétaro / 💬 Pedidos por WhatsApp" (ajustar si ya hay envíos).
+- **Servicio de buzón** (decidido, aún solo en redes, no en la página): el cliente acumula varias compras y paga un solo envío después. Cada compra se paga en el momento, se guardan cartas y producto hasta 30 días y se manda todo junto cuando el cliente lo pida. Texto y post en `reference/instagram/buzon.html` (se exporta a `buzon.png`, 1080x1350, con Playwright; usa los mismos colores y fuentes de la página). `reference/` no se sube a git. Ojo: la `notaEntrega` de `productos.js` dice "solo Querétaro", lo que contradice un servicio de envíos; actualizarla antes de promoverlo.
+
 ## Pendientes / placeholders que el dueño debe llenar
-1. `productos.js`: quedan textos "Nombre de la colección aquí". Usuario de redes sugerido `alacartatcg.mx` (falta confirmar en IMPI).
+1. `productos.js`: quedan textos "Nombre de la colección aquí". Falta confirmar el nombre de marca en IMPI.
 2. Fotos: el ETB Español de Delta Reign usa la foto en inglés; si consigues la española, cámbiala en `productos.js`.
 3. Abrir `/qr.html` en la URL real, descargar el QR y probarlo con un celular antes de imprimir (mínimo 3x3 cm).
 4. Forzar la vista previa de WhatsApp/Facebook en https://developers.facebook.com/tools/debug/ ("Volver a extraer").
