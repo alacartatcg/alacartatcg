@@ -174,7 +174,8 @@ def construir(ruta_csv):
             "precio": entero_si_se_puede(precio),
             "stock": cantidad,
             "imagen": fila.get("Imagen") or previo.get("imagen", ""),
-            "fotos": lista(fila.get("Fotos")) or previo.get("fotos", []),
+            # Con columna "Fotos" (aunque esté vacía) manda el CSV; sin columna se conservan las de cartas.js
+            "fotos": lista(fila.get("Fotos")) if "Fotos" in fila else previo.get("fotos", []),
             "nota": fila.get("Nota") or previo.get("nota", ""),
             "nuevo": verdadero(fila.get("Nuevo")),
         })
