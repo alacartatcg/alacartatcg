@@ -554,6 +554,7 @@
     const htmlFotoGrande = (it, src) =>
       (src ? `<img src="${src}" alt="${it.nombre}">` : "🎴") +
       (it.nuevo ? '<span class="etiqueta">¡Nuevo!</span>' : "");
+    const etiquetaFoto = (f, k) => k === 0 ? "Oficial" : /-reverso(-\d+)?\.webp$/.test(f) ? "Reverso" : "Foto real";
     const textoCopiar = (it) => esCarta(it) ? "Copiar enlace de esta carta" : "Copiar enlace de este producto";
 
     function pintarDetalle(i) {
@@ -562,6 +563,8 @@
       const st = infoStock(it);
       const fotos = fotosDe(it);
       const cond = CONDICIONES[it.condicion];
+      // Cartas: la imagen principal es la oficial (…-oficial.webp) y las demás son fotos reales
+      const oficial = carta && /-oficial\.webp$/.test(it.imagen || "");
       caja.dataset.i = i;
       caja.classList.toggle("carta", carta);
       caja.innerHTML = `
@@ -572,9 +575,13 @@
         <div class="detalle-cuerpo">
           <div class="galeria">
             <div class="foto grande" id="foto-grande">${htmlFotoGrande(it, fotos[0])}</div>
-            ${fotos.length > 1 ? `<div class="miniaturas">${fotos.map((f, k) => `
-              <button type="button" data-foto="${f}" aria-label="Ver foto ${k + 1}" ${k === 0 ? 'aria-current="true"' : ""}><img src="${f}" alt=""></button>`).join("")}
+            ${fotos.length > 1 ? `<div class="miniaturas">${fotos.map((f, k) => {
+              const txt = oficial ? etiquetaFoto(f, k) : "";
+              return `
+              <button type="button" data-foto="${f}" aria-label="${txt ? (k === 0 ? "Ver imagen oficial" : "Ver " + txt.toLowerCase()) : "Ver foto " + (k + 1)}" ${k === 0 ? 'aria-current="true"' : ""}><img src="${f}" alt="">${txt ? `<span>${txt}</span>` : ""}</button>`;
+            }).join("")}
             </div>` : ""}
+            ${oficial && fotos.length > 1 ? '<p class="aviso-foto">La imagen principal es de referencia; la foto real es la carta que recibes.</p>' : ""}
           </div>
           <div class="info-grande">
             <span class="cat">${carta ? (it.expansion || "Carta suelta") : it.categoria}</span>

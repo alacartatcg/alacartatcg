@@ -9,9 +9,16 @@ Por cada foto:
   1. Recorta y endereza la carta, y la reconoce contra el índice (scripts/reconocer.py).
   2. Te muestra las 3 cartas más parecidas para que elijas (o escribes los datos a mano).
   3. Te pregunta idioma, condición, acabado, precio, cantidad y una nota opcional.
-  4. Guarda tu foto en img/cartas/ (WebP, 800 px, esquinas redondeadas con transparencia).
+  4. Descarga la imagen oficial de TCGdex (en el idioma de la carta si existe, si no en inglés)
+     y la guarda como img/cartas/<…>-oficial.webp: es la que se ve en la tienda. Tu foto
+     (WebP, 800 px, esquinas redondeadas) se guarda como foto real para el detalle. Si TCGdex
+     no tiene imagen oficial, tu foto queda como la principal.
   5. La anota en el catálogo inventario/cartas.csv (si ya existe igual, suma la cantidad y
      actualiza el precio) y regenera cartas.js desde el catálogo.
+
+Para las cartas que ya están en el catálogo (una sola vez; se puede repetir sin duplicar):
+    ~/.venvs/escaner/bin/python scripts/agregar_carta.py --oficiales
+  pone la imagen oficial como principal y pasa tu foto a "Fotos". Necesita la columna "ID TCGdex".
 
 Reverso: si junto a "pika.jpg" hay "pika-reverso.jpg" (o "_reverso"), se agrega como foto extra.
 Formatos: JPG, PNG, WebP y HEIC (iPhone). Las HEIC se convierten a JPG junto al original, que se conserva.
@@ -107,6 +114,29 @@ def guardar_foto(img: Image.Image, recortada: bool, base: str) -> str:
     return destino.relative_to(RAIZ).as_posix()
 
 
+def guardar_oficial(card_id, idioma, base):
+    """Descarga la imagen oficial y la guarda como <base>-oficial.webp. None si no hay."""
+    if not card_id:
+        return None
+    img = rc.imagen_oficial(card_id, (CODIGO_IDIOMA.get(idioma, "en"),))
+    if img is None:
+        print("  TCGdex no tiene imagen oficial de esta carta: se usa tu foto.")
+        return None
+    return guardar_foto(img, False, base + "-oficial")
+
+
+def fotos_de_carta(c, m, img, recortada, foto):
+    """Regresa (imagen, fotos): la oficial primero si existe, luego tu foto y el reverso."""
+    base = nombre_archivo(c, m)
+    oficial = guardar_oficial(m.get("id") if m else None, c["idioma"], base)
+    propias = [guardar_foto(img, recortada, base)]
+    reverso = buscar_reverso(foto)
+    if reverso:
+        img_r, rec_r = rc.recortar_carta(reverso)
+        propias.append(guardar_foto(img_r, rec_r, base + "-reverso"))
+    return (oficial, propias) if oficial else (propias[0], propias[1:])
+
+
 def buscar_reverso(foto: Path):
     for f in foto.parent.iterdir():
         if f.stem.lower() in {foto.stem.lower() + s for s in ("-reverso", "_reverso", " reverso")} \
@@ -196,9 +226,38 @@ def slug(texto):
 
 # ---------- Guardar ----------
 
+def poner_oficiales():
+    """Cartas del catálogo sin imagen oficial: la descarga y pasa la foto actual a "Fotos"."""
+    filas, columnas = cc.leer_catalogo()
+    cambios = 0
+    for f in filas:
+        c = cc.carta_de_fila(f)
+        nombre = f"{c['nombre']} {c['numero']} ({c['expansion']})"
+        if f.get("Imagen", "").endswith("-oficial.webp"):
+            continue
+        if not f.get("ID TCGdex"):
+            print(f"  {nombre}: sin ID TCGdex, escríbelo en el catálogo (p. ej. me01-158).")
+            continue
+        base = Path(f["Imagen"]).stem if f.get("Imagen") else nombre_archivo(c, None)
+        oficial = guardar_oficial(f["ID TCGdex"], c["idioma"], base)
+        if not oficial:
+            print(f"  {nombre}: se queda con tu foto.")
+            continue
+        fotos = [x for x in [f.get("Imagen", "")] + cc.lista(f.get("Fotos")) if x]
+        f["Imagen"], f["Fotos"] = oficial, " | ".join(fotos)
+        cambios += 1
+        print(f"  ✓ {nombre}")
+    if cambios:
+        cc.escribir_catalogo(filas, columnas)
+        cc.regenerar_desde_catalogo(cc.fecha_actual())
+    print(f"Listo: {cambios} carta(s) con imagen oficial.")
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--oficiales":
+        return poner_oficiales()
     fotos = fotos_de(sys.argv[1:])
     if not fotos:
         sys.exit("No encontré fotos (.jpg, .png, .webp, .heic).")
@@ -232,16 +291,12 @@ def main():
             if m and not f.get("ID TCGdex"):
                 f["ID TCGdex"] = m["id"]
             if not f.get("Imagen"):
-                f["Imagen"] = guardar_foto(img, recortada, nombre_archivo(c, m))
+                imagen, fotos = fotos_de_carta(c, m, img, recortada, foto)
+                f["Imagen"], f["Fotos"] = imagen, " | ".join(fotos)
             print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
                   f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
         else:
-            base = nombre_archivo(c, m)
-            c["imagen"] = guardar_foto(img, recortada, base)
-            reverso = buscar_reverso(foto)
-            if reverso:
-                img_r, rec_r = rc.recortar_carta(reverso)
-                c["fotos"] = [guardar_foto(img_r, rec_r, base + "-reverso")]
+            c["imagen"], c["fotos"] = fotos_de_carta(c, m, img, recortada, foto)
             f = cc.fila_de_carta(c)
             f["ID TCGdex"] = m.get("id", "") if m else ""
             f["Agregada"] = datetime.date.today().isoformat()

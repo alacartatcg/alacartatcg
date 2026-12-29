@@ -700,9 +700,30 @@ body.con-pedido { padding-bottom: 92px; }
   box-shadow: 0 0 0 1px var(--line);
   overflow: hidden;
   cursor: pointer;
+  position: relative;
+}
+/* "Oficial" / "Foto real" / "Reverso" en las miniaturas de cartas */
+.miniaturas button span {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2px 0;
+  background: rgba(244, 240, 230, 0.92);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
 }
 .miniaturas button[aria-current] { box-shadow: 0 0 0 2px var(--accent); }
 .miniaturas img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.aviso-foto {
+  margin: 8px 0 0;
+  font-family: var(--mano);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--accent);
+}
 .info-grande { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .info-grande h2 {
   margin: 0;

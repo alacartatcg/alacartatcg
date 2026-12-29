@@ -9,7 +9,8 @@ Necesita el entorno del escáner (ver README, sección "Agregar cartas con foto"
 Cómo funciona:
 - "indexar" descarga de TCGdex los datos y las imágenes oficiales de cada expansión y guarda en
   scripts/indice/ un vector por carta (MobileNetV3, en CPU). Se hace una vez por expansión.
-  Las imágenes oficiales solo se usan aquí para comparar; no se guardan ni se publican.
+  Las imágenes del índice solo sirven para comparar; la imagen oficial que se publica en la
+  tienda la descarga agregar_carta.py con imagen_oficial().
 - "buscar" recorta la carta de tu foto (OpenCV), la endereza, prueba las 4 rotaciones
   y regresa las cartas más parecidas del índice.
 """
@@ -247,6 +248,35 @@ def nombre_en(card_id, idioma):
         return _get(f"{API}/{idioma}/cards/{card_id}").get("name")
     except Exception:
         return None
+
+
+def imagen_oficial(card_id, idiomas=("en",)):
+    """Imagen oficial (PIL, con transparencia) de TCGdex, en el primer idioma que la tenga.
+
+    Si la carta no trae "image" (pasa en algunas promos), se arma la URL con la serie.
+    Regresa None si no hay imagen en ningún idioma."""
+    for idioma in dict.fromkeys([*idiomas, "en"]):
+        try:
+            carta = _get(f"{API}/{idioma}/cards/{card_id}")
+        except Exception:
+            continue
+        base = carta.get("image")
+        if not base:
+            set_id = (carta.get("set") or {}).get("id")
+            try:
+                serie = (_get(f"{API}/en/sets/{set_id}").get("serie") or {}).get("id")
+            except Exception:
+                serie = None
+            if not (set_id and serie):
+                continue
+            base = f"https://assets.tcgdex.net/{idioma}/{serie}/{set_id}/{carta['localId']}"
+        try:
+            r = requests.get(base + "/high.webp", timeout=20)
+            if r.status_code == 200:
+                return Image.open(BytesIO(r.content)).convert("RGBA")
+        except Exception:
+            pass
+    return None
 
 
 def main():
