@@ -5,3 +5,5 @@ scripts/indice/
 # Catálogo de cartas (puede tener costo u otras columnas privadas; el repo es público)
 inventario/
 __pycache__/
+.DS_Store
+reference/visual_style_reference.pdf

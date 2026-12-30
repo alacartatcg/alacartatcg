@@ -9,9 +9,28 @@ Por cada foto:
   1. Recorta y endereza la carta, y la reconoce contra el índice (scripts/reconocer.py).
   2. Te muestra las 3 cartas más parecidas para que elijas (o escribes los datos a mano).
   3. Te pregunta idioma, condición, acabado, precio, cantidad y una nota opcional.
-  4. Guarda tu foto en img/cartas/ (WebP, 800 px, esquinas redondeadas con transparencia).
+  4. Descarga la imagen oficial de TCGdex (en el idioma de la carta si existe, si no en inglés)
+     y la guarda como img/cartas/<…>-oficial.webp: es la que se ve en la tienda. Tu foto
+     (WebP, 800 px, esquinas redondeadas) solo se guarda como foto real si la carta no es NM
+     o cuesta más de PRECIO_FOTO_REAL (ahí el cliente quiere ver el estado). Si TCGdex no
+     tiene imagen oficial, tu foto queda como la principal.
   5. La anota en el catálogo inventario/cartas.csv (si ya existe igual, suma la cantidad y
      actualiza el precio) y regenera cartas.js desde el catálogo.
+
+Para las cartas que ya están en el catálogo (una sola vez; se puede repetir sin duplicar):
+    ~/.venvs/escaner/bin/python scripts/agregar_carta.py --oficiales
+  pone la imagen oficial como principal y pasa tu foto a "Fotos". Necesita la columna "ID TCGdex".
+
+Con tu foto tal cual (fondo temático, toploader, etc.), sin recortar ni reconocer:
+    ~/.venvs/escaner/bin/python scripts/agregar_carta.py foto.jpg --sin-recorte
+  Te pide el ID de TCGdex (ej. mep-039; si la foto se llama "mep-039.jpg" lo toma de ahí), guarda tu
+  foto completa como foto real (siempre, sin importar condición ni precio) y la oficial como principal.
+  Si la carta ya está en el catálogo, cambia sus fotos por las nuevas (con nombre nuevo, así el
+  navegador no muestra la versión vieja guardada en caché) y conserva cantidad, precio y nota.
+Imagen oficial propia, cuando TCGdex no la tiene (varias promos "mep"):
+    ~/.venvs/escaner/bin/python scripts/agregar_carta.py foto.jpg --sin-recorte --oficial oficial.png
+  Se le quita el margen transparente (también a las que baja de TCGdex) y se usa como principal.
+  Solo con una foto a la vez.
 
 Reverso: si junto a "pika.jpg" hay "pika-reverso.jpg" (o "_reverso"), se agrega como foto extra.
 Formatos: JPG, PNG, WebP y HEIC (iPhone). Las HEIC se convierten a JPG junto al original, que se conserva.
@@ -23,7 +42,7 @@ import unicodedata
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import csv_a_cartas as cc  # noqa: E402
@@ -32,7 +51,9 @@ import reconocer as rc  # noqa: E402
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_FOTOS = RAIZ / "img" / "cartas"
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}  # HEIC (iPhone) se convierte a JPG solo
+PRECIO_FOTO_REAL = 300  # más caras que esto (o que no sean NM) llevan foto real en el detalle
 REVERSO = re.compile(r"[-_ ]reverso$", re.I)
+ID_TCGDEX = re.compile(r"^[a-z0-9.]+-[a-z0-9]+$", re.I)  # mep-039, sv07-023, me02.5-113
 
 IDIOMAS = {"e": "Español", "i": "Inglés", "j": "Japonés"}
 ACABADOS = {"n": "Normal", "h": "Holo", "r": "Reverse"}
@@ -90,21 +111,65 @@ def esquinas_redondeadas(img: Image.Image) -> Image.Image:
     return img
 
 
-def guardar_foto(img: Image.Image, recortada: bool, base: str) -> str:
-    """Guarda en img/cartas/<base>.webp (sin pisar otra foto) y regresa la ruta para cartas.js."""
+def guardar_foto(img: Image.Image, recortada: bool, base: str, sufijo: str = "") -> str:
+    """Guarda en img/cartas/<base><sufijo>.webp (sin pisar otra foto) y regresa la ruta para cartas.js.
+    Si el nombre ya existe, el número va antes del sufijo (…-2-oficial.webp), para que la oficial
+    siga terminando en "-oficial.webp"."""
     CARPETA_FOTOS.mkdir(parents=True, exist_ok=True)
     if recortada:
         img = esquinas_redondeadas(img)
     img.thumbnail((800, 1100))
-    destino = CARPETA_FOTOS / f"{base}.webp"
+    destino = CARPETA_FOTOS / f"{base}{sufijo}.webp"
     k = 2
     while destino.exists():
-        destino = CARPETA_FOTOS / f"{base}-{k}.webp"
+        destino = CARPETA_FOTOS / f"{base}-{k}{sufijo}.webp"
         k += 1
     img.save(destino, "WEBP", quality=82, method=6)
     kb = destino.stat().st_size // 1024
     print(f"  Foto guardada: {destino.relative_to(RAIZ)} ({kb} KB)")
     return destino.relative_to(RAIZ).as_posix()
+
+
+def sin_margen(img: Image.Image) -> Image.Image:
+    """Quita el margen transparente alrededor de la carta (si no hay, la deja igual)."""
+    img = img.convert("RGBA")
+    caja = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    return img.crop(caja) if caja else img
+
+
+def guardar_oficial(card_id, idioma, base, archivo=None):
+    """Guarda la imagen oficial como <base>-oficial.webp: la de `archivo` si se da, si no la
+    descarga de TCGdex. Siempre sin margen transparente. None si no hay."""
+    if archivo:
+        img = Image.open(archivo)
+    elif not card_id:
+        return None
+    else:
+        img = rc.imagen_oficial(card_id, (CODIGO_IDIOMA.get(idioma, "en"),))
+    if img is None:
+        print("  TCGdex no tiene imagen oficial de esta carta: se usa tu foto.")
+        return None
+    return guardar_foto(sin_margen(img), False, base, "-oficial")
+
+
+def necesita_foto_real(condicion, precio):
+    return condicion != "NM" or (precio or 0) > PRECIO_FOTO_REAL
+
+
+def fotos_de_carta(c, m, img, recortada, foto, op, oficial_actual=None):
+    """Regresa (imagen, fotos): la oficial primero si existe; tu foto y el reverso solo si hacen falta
+    (con --sin-recorte siempre se guardan). `oficial_actual`: oficial que la carta ya tiene y se conserva."""
+    base = nombre_archivo(c, m)
+    oficial = oficial_actual or guardar_oficial(m.get("id") if m else None, c["idioma"], base, op.oficial)
+    if oficial and not op.sin_recorte and not necesita_foto_real(c["condicion"], c["precio"]):
+        print("  NM y de precio bajo: solo la imagen oficial (tu foto no se guarda).")
+        return oficial, []
+    propias = [guardar_foto(img, recortada, base)]
+    reverso = buscar_reverso(foto)
+    if reverso:
+        img_r, rec_r = (abrir_completa(reverso), False) if op.sin_recorte else rc.recortar_carta(reverso)
+        propias.append(guardar_foto(img_r, rec_r, base + "-reverso"))
+    return (oficial, propias) if oficial else (propias[0], propias[1:])
 
 
 def buscar_reverso(foto: Path):
@@ -138,6 +203,43 @@ def fotos_de(args):
 
 
 # ---------- Datos de la carta ----------
+
+def abrir_completa(foto):
+    """La foto tal cual (respeta la orientación del celular), sin recortar."""
+    with Image.open(rc.a_jpg(foto)) as im:
+        return ImageOps.exif_transpose(im).convert("RGB")
+
+
+def carta_por_id(card_id, meta):
+    """Datos de una carta de TCGdex por su ID (del índice si está; si no, de la API). None si no existe."""
+    for x in meta:
+        if x["id"].lower() == card_id.lower():
+            return x
+    try:
+        d = rc._get(f"{rc.API}/en/cards/{card_id}")
+    except Exception:
+        return None
+    s = d.get("set") or {}
+    return {"id": d["id"], "localId": d["localId"], "nombre": d["name"], "set": s.get("id", ""),
+            "expansion": s.get("name", ""), "total": (s.get("cardCount") or {}).get("official", 0)}
+
+
+def elegir_sin_recorte(foto, meta):
+    """Con --sin-recorte no se reconoce la foto: se pide el ID de TCGdex."""
+    img = abrir_completa(foto)
+    sugerido = foto.stem if ID_TCGDEX.match(foto.stem) else ""
+    while True:
+        r = preguntar("ID de TCGdex (ej. mep-039; m = escribir a mano, s = saltar)", sugerido).lower()
+        if r == "s":
+            return img, False, None
+        if r == "m":
+            return img, False, {}
+        m = carta_por_id(r, meta) if r else None
+        if m:
+            print(f"  {m['nombre']}  {rc.numero_coleccion(m)}  {m['expansion']}")
+            return img, False, m
+        print("    No encontré esa carta en TCGdex, intenta otra vez.")
+
 
 def elegir_carta(foto, indice):
     img, recortada, res = rc.buscar(foto, top=3, indice=indice)
@@ -196,12 +298,76 @@ def slug(texto):
 
 # ---------- Guardar ----------
 
+def poner_oficiales():
+    """Cartas del catálogo sin imagen oficial: la descarga y pasa la foto actual a "Fotos"."""
+    filas, columnas = cc.leer_catalogo()
+    cambios = 0
+    for f in filas:
+        c = cc.carta_de_fila(f)
+        nombre = f"{c['nombre']} {c['numero']} ({c['expansion']})"
+        if f.get("Imagen", "").endswith("-oficial.webp"):
+            # Ya tiene oficial: solo quita la foto real si ya no hace falta
+            extra = cc.lista(f.get("Fotos"))
+            if extra and not necesita_foto_real(c["condicion"], cc.numero(f.get("Precio Venta"))):
+                for x in extra:
+                    (RAIZ / x).unlink(missing_ok=True)
+                f["Fotos"] = ""
+                cambios += 1
+                print(f"  ✓ {nombre}: solo imagen oficial")
+            continue
+        if not f.get("ID TCGdex"):
+            print(f"  {nombre}: sin ID TCGdex, escríbelo en el catálogo (p. ej. me01-158).")
+            continue
+        base = Path(f["Imagen"]).stem if f.get("Imagen") else nombre_archivo(c, None)
+        oficial = guardar_oficial(f["ID TCGdex"], c["idioma"], base)
+        if not oficial:
+            print(f"  {nombre}: se queda con tu foto.")
+            continue
+        fotos = [x for x in [f.get("Imagen", "")] + cc.lista(f.get("Fotos")) if x]
+        if not necesita_foto_real(c["condicion"], cc.numero(f.get("Precio Venta"))):
+            for x in fotos:  # ya no hacen falta: se borran (siguen en el historial de git)
+                (RAIZ / x).unlink(missing_ok=True)
+            fotos = []
+        f["Imagen"], f["Fotos"] = oficial, " | ".join(fotos)
+        cambios += 1
+        print(f"  ✓ {nombre}")
+    if cambios:
+        cc.escribir_catalogo(filas, columnas)
+        cc.regenerar_desde_catalogo(cc.fecha_actual())
+    print(f"Listo: {cambios} carta(s) con imagen oficial.")
+
+
+class Opciones:
+    sin_recorte = False  # usar la foto completa, sin recortar ni reconocer
+    oficial = None       # imagen oficial propia (ruta), en vez de la de TCGdex
+
+    @property
+    def reemplaza(self):
+        """Con --sin-recorte u --oficial, las fotos nuevas reemplazan a las de una carta que ya existe."""
+        return self.sin_recorte or self.oficial is not None
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    fotos = fotos_de(sys.argv[1:])
+    if sys.argv[1] == "--oficiales":
+        return poner_oficiales()
+    args = sys.argv[1:]
+    op = Opciones()
+    if "--sin-recorte" in args:
+        args.remove("--sin-recorte")
+        op.sin_recorte = True
+    if "--oficial" in args:
+        i = args.index("--oficial")
+        if i + 1 >= len(args) or not Path(args[i + 1]).is_file():
+            sys.exit("--oficial necesita la ruta de la imagen oficial: --oficial oficial.png")
+        op.oficial = Path(args[i + 1])
+        del args[i:i + 2]
+    fotos = fotos_de(args)
     if not fotos:
         sys.exit("No encontré fotos (.jpg, .png, .webp, .heic).")
+    if op.oficial and len(fotos) > 1:
+        sys.exit("--oficial es para una sola foto a la vez.")
     indice = rc.cargar_indice()
     fecha = cc.fecha_actual()  # agregar cartas no cambia "Precios actualizados el…"
     filas, columnas = cc.leer_catalogo()
@@ -211,7 +377,8 @@ def main():
     for n, foto in enumerate(fotos, 1):
         print(f"\n[{n}/{len(fotos)}] {foto.name}")
         try:
-            img, recortada, m = elegir_carta(foto, indice)
+            img, recortada, m = elegir_sin_recorte(foto, indice[1]) if op.sin_recorte \
+                else elegir_carta(foto, indice)
         except Exception as e:
             print(f"  No pude procesar la foto: {e}")
             continue
@@ -222,6 +389,9 @@ def main():
         k = cc.clave(c)
         if k in por_clave:
             f = por_clave[k]
+            if op.reemplaza and not si_no(preguntar(
+                    f"Ya la tienes ({f.get('Cantidad') or 0} pz). ¿Sumar estas {c['stock']}? (s/n; n = solo cambiar fotos)", "n")):
+                c["stock"] = 0
             f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
             if c["precio"]:  # sin precio nuevo, se queda el que ya tenía
                 f["Precio Venta"] = str(c["precio"])
@@ -231,17 +401,20 @@ def main():
                 f["Nuevo"] = "si"
             if m and not f.get("ID TCGdex"):
                 f["ID TCGdex"] = m["id"]
-            if not f.get("Imagen"):
-                f["Imagen"] = guardar_foto(img, recortada, nombre_archivo(c, m))
+            if not f.get("Imagen") or op.reemplaza:
+                # Con tus fotos nuevas se reemplazan las anteriores; la oficial se conserva si no das otra
+                actual = f.get("Imagen") if f.get("Imagen", "").endswith("-oficial.webp") and not op.oficial else None
+                viejas = [x for x in [f.get("Imagen"), *f.get("Fotos", "").split("|")] if x.strip()]
+                imagen, nuevas = fotos_de_carta(c, m, img, recortada, foto, op, actual)
+                f["Imagen"], f["Fotos"] = imagen, " | ".join(nuevas)
+                for v in viejas:
+                    v = v.strip()
+                    if v not in [imagen, *nuevas]:
+                        print(f"  Quedó sin usar (puedes borrarla): {v}")
             print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
                   f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
         else:
-            base = nombre_archivo(c, m)
-            c["imagen"] = guardar_foto(img, recortada, base)
-            reverso = buscar_reverso(foto)
-            if reverso:
-                img_r, rec_r = rc.recortar_carta(reverso)
-                c["fotos"] = [guardar_foto(img_r, rec_r, base + "-reverso")]
+            c["imagen"], c["fotos"] = fotos_de_carta(c, m, img, recortada, foto, op)
             f = cc.fila_de_carta(c)
             f["ID TCGdex"] = m.get("id", "") if m else ""
             f["Agregada"] = datetime.date.today().isoformat()

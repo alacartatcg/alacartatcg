@@ -78,6 +78,13 @@ Para agregar cartas:
 - El nombre sale en el idioma de la carta cuando TCGdex lo tiene (por ejemplo "Nido Ball" en español).
 - Si hay `pika.jpg` y `pika-reverso.jpg`, el reverso se agrega como segunda foto.
 - Guarda tu foto en `img/cartas/` (WebP, ~800 px), anota la carta en el catálogo `inventario/cartas.csv` (si ya la tenías, suma la cantidad) y regenera `cartas.js`.
+- **Cartas baratas, una por una y sin foto:** `~/.venvs/escaner/bin/python scripts/agregar_barata.py sv07-023` (o `sv07 23`). Baja la imagen oficial, pregunta idioma, condición, acabado, precio y cantidad, y repite tus respuestas en la siguiente carta (Enter en blanco termina).
+- **Foto con fondo decorado o en toploader** (el recorte automático se confunde): `--sin-recorte` guarda tu foto completa como foto real y te pide el ID de la carta en TCGdex (por ejemplo `mep-039`; si la foto se llama `mep-039.jpg`, lo toma de ahí). Si la carta ya está en el catálogo, cambia sus fotos y conserva precio y cantidad (te pregunta si quieres sumar piezas).
+- **Imagen oficial propia**, para cartas que TCGdex no trae con imagen (varias promos `mep`): `--oficial oficial.png`, una foto a la vez. Se le quita el margen transparente.
+```
+~/.venvs/escaner/bin/python scripts/agregar_carta.py foto.jpg --sin-recorte --oficial oficial.png
+```
+- Las fotos nuevas se guardan con nombre nuevo (`-2`, `-3`), así el navegador no muestra la versión vieja en caché. Las anteriores quedan sin usar y el script te dice cuáles puedes borrar.
 - El precio lo puedes dejar vacío (Enter) y ponerlo después en el catálogo; sin precio la carta no se muestra.
 
 Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Las fotos HEIC del iPhone se convierten solas a JPG (junto al original, que se conserva). Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.

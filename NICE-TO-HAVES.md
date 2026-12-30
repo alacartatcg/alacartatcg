@@ -6,6 +6,7 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 ## Para que te encuentren
 - **Páginas HTML reales por producto** (generadas con un script), para que cada producto salga en Google. Hoy el detalle es una ventana con `#no-012`, que Google no indexa por separado. Implica un paso de build, contrario a la regla de "solo editar `productos.js`".
 - **Enlaces a Instagram/TikTok** en el pie de página (probablemente como campos nuevos en `CONFIG`).
+- **Explicar el servicio de buzón en la página** (acumular compras y pagar un solo envío; 30 días de guarda): hoy solo está en el post de Instagram. Podría ser un bloque junto a "Cómo pedir" en `index.html` o una línea en la nota de entrega de `CONFIG`. Antes hay que actualizar `notaEntrega` ("solo Querétaro") y decidir si el plazo corre desde la primera o la última compra.
 - **Registrar el sitio en Google Search Console**: se hace después de publicar (también está en los pendientes de `CLAUDE.md`).
 - **Dominio propio**.
 
