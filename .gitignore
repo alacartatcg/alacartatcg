@@ -1,9 +1,8 @@
-# Fotos originales pesadas (productos y cartas sueltas); en la tienda se usan las copias .webp de img/
-reference/originales/
-reference/singles/
+# Material de trabajo, no se publica: fotos originales pesadas (en la tienda se usan las copias .webp de img/),
+# referencia visual, posts de Instagram y CSV de inventario
+reference/
 scripts/indice/
 # Catálogo de cartas (puede tener costo u otras columnas privadas; el repo es público)
 inventario/
 __pycache__/
 .DS_Store
-reference/visual_style_reference.pdf
