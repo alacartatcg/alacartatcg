@@ -6,7 +6,7 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 ## Para que te encuentren
 - **Páginas HTML reales por producto** (generadas con un script), para que cada producto salga en Google. Hoy el detalle es una ventana con `#no-012`, que Google no indexa por separado. Implica un paso de build, contrario a la regla de "solo editar `productos.js`".
 - **Enlaces a Instagram/TikTok** en el pie de página (probablemente como campos nuevos en `CONFIG`).
-- **Explicar el servicio de buzón en la página** (acumular compras y pagar un solo envío; 30 días de guarda): hoy solo está en el post de Instagram. Podría ser un bloque junto a "Cómo pedir" en `index.html` o una línea en la nota de entrega de `CONFIG`. Antes hay que actualizar `notaEntrega` ("solo Querétaro") y decidir si el plazo corre desde la primera o la última compra.
+- **Explicar el servicio de buzón en la página** (acumular compras y pagar un solo envío; 30 días de guarda): hoy solo está en el post de Instagram. Podría ser un bloque junto a "Cómo pedir" en `index.html` o una línea en la nota de entrega de `CONFIG`. Antes hay que decidir si el plazo corre desde la primera o la última compra.
 
 ## Para el dueño
 - **Importar y exportar CSV desde `admin.html`**: complementa `scripts/csv_a_productos.py`.
@@ -41,7 +41,7 @@ Idea tomada de otra tienda (Dojo Vault): ventas de un día donde la carta pasa a
 Estilo cuaderno, 1080x1350, texto del post en español de México; se arman en `reference/instagram/` (ver `CLAUDE.md`). Ya hecho: carrusel de presentación y post del servicio de buzón (aún sin publicar).
 - **Para vender**: "Carta de la semana" (pieza única, sin precio en la imagen); **"Nuevo en la tienda"** (carrusel de 4 a 6 piezas, el más fácil de repetir cada semana; se apoya en `nuevo: true`); abrir un ETB y mostrar lo que trae (reel); "Cartas desde $10" para quien empieza.
 - **Para generar confianza**: **cómo leemos la condición de una carta** (NM/LP/MP/HP/DMG con ejemplos, carrusel educativo); foto oficial vs. foto real; "ETB vs. Booster Bundle: ¿cuál conviene?"; detrás de la tienda (cómo se escanea, protege y empaca).
-- **Servicio de buzón**: post ya hecho; antes de publicarlo, actualizar `notaEntrega` ("solo Querétaro").
+- **Servicio de buzón**: post ya hecho, falta publicarlo.
 - **Reel "Cómo pedir en 30 segundos"**: pantalla grabada del flujo de pedido (opciones y límites en `CLAUDE.md`). Falta decidir si se simula con Playwright o lo graba el dueño.
 - **Interacción**: encuesta de historias ("¿cuál prefieres?"), "Pídenos lo que buscas" (indica demanda y lleva a WhatsApp), repostear el "mejor pull" de clientes.
 - **Orden sugerido para empezar**: (1) Nuevo en la tienda, (2) Cómo leemos la condición, (3) Servicio de buzón.
