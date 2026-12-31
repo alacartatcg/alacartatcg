@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://alacartatcg.github.io/alacartatcg/sitemap.xml
+Sitemap: https://alacartatcg.com/sitemap.xml

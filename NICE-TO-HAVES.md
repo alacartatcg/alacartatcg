@@ -8,7 +8,6 @@ Reglas que se mantienen: todo estático (HTML + CSS + JS, sin build ni backend),
 - **Enlaces a Instagram/TikTok** en el pie de página (probablemente como campos nuevos en `CONFIG`).
 - **Explicar el servicio de buzón en la página** (acumular compras y pagar un solo envío; 30 días de guarda): hoy solo está en el post de Instagram. Podría ser un bloque junto a "Cómo pedir" en `index.html` o una línea en la nota de entrega de `CONFIG`. Antes hay que actualizar `notaEntrega` ("solo Querétaro") y decidir si el plazo corre desde la primera o la última compra.
 - **Registrar el sitio en Google Search Console**: se hace después de publicar (también está en los pendientes de `CLAUDE.md`).
-- **Dominio propio**: en proceso. Elegido `alacartatcg.com` en Porkbun ($11.81 USD/año, renueva igual); falta confirmar la compra. Pasos para conectarlo y archivos a tocar en `CLAUDE.md` (sección "Dominio propio"). Al terminar, quitar esta línea.
 
 ## Para el dueño
 - **Importar y exportar CSV desde `admin.html`**: complementa `scripts/csv_a_productos.py`.
