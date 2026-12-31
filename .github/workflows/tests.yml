@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar Playwright (Chromium)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      # Node ya viene en el runner (se usa para leer productos.js y cartas.js).
+      # Los tests del escáner (tests/test_agregar_carta.py) se saltan: necesitan OpenCV y timm.
+      - name: Correr tests
+        run: python -m unittest discover -v tests

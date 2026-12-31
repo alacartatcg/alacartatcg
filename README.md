@@ -121,5 +121,16 @@ Google tarda de unos días a unas semanas en mostrarla.
 ## Para actualizar después
 Abre `productos.js` en GitHub, pulsa el lápiz ✏️, cambia stock o precios y haz **Commit changes**. La página se actualiza sola en uno o dos minutos.
 
+## Revisiones automáticas (tests)
+Cada vez que abres un PR, GitHub corre las revisiones de la carpeta `tests/` (pestaña **Checks** del PR: ✅ todo bien, ❌ algo se rompió). Revisan que `productos.js` y `cartas.js` estén bien escritos (precios, stock, fotos que sí existen, sin productos repetidos), que los scripts de CSV funcionen y que la tienda siga funcionando en un navegador: filtros, orden, pedido, mensaje de WhatsApp, detalle y panel de administración.
+
+Para correrlas en tu computadora antes de subir cambios:
+```
+python3 -m unittest discover tests                        # datos y scripts (rápido)
+~/.venvs/playwright/bin/python -m unittest discover tests # todo, incluido el navegador
+~/.venvs/escaner/bin/python -m unittest tests.test_agregar_carta  # escáner de cartas
+```
+Si una revisión falla, el mensaje dice qué producto o qué archivo revisar.
+
 ## Nota
 En el plan gratuito de GitHub, Pages requiere que el repositorio sea público.
