@@ -87,6 +87,24 @@ Para agregar cartas:
 - Las fotos nuevas se guardan con nombre nuevo (`-2`, `-3`), así el navegador no muestra la versión vieja en caché. Las anteriores quedan sin usar y el script te dice cuáles puedes borrar.
 - El precio lo puedes dejar vacío (Enter) y ponerlo después en el catálogo; sin precio la carta no se muestra.
 
+### Lote de cartas en toploader, con foto de fondo de la tienda
+Para cargar varias cartas de una vez, sin preguntas, con la foto real "bonita" (la carta en su toploader sobre el marco con el logo):
+1. Junta en una carpeta las fotos (carta en toploader parada en su base, de frente, sobre la mesa oscura).
+2. Crea ahí `lote.csv`:
+   ```
+   Foto,ID TCGdex,Idioma,Condición,Acabado,Precio,Cantidad
+   IMG_8937.HEIC,30th-c-008,Inglés,NM,Holo,400,1
+   ,sv07-023,es,NM,Normal,15,3
+   ```
+   Columnas opcionales: `Nota` y `Nuevo`. Sin `Foto` se carga solo con la imagen oficial.
+3. Si TCGdex no tiene la imagen oficial de alguna, ponla en `oficiales/` dentro de la carpeta, con el ID como nombre (`oficiales/svp-175.webp`). Se guarda una copia en `reference/singles_oficiales/` y en lotes futuros ya no hace falta.
+4. Corre:
+   ```
+   ~/.venvs/escaner/bin/python scripts/agregar_lote.py reference/singles/batch3/
+   ```
+   Al final revisa `montajes-revision.jpg` en la carpeta. Para ver los montajes antes de cargar nada, agrega `--solo-montajes`.
+   Si una carta ya estaba en la tienda, suma la cantidad y cambia su foto (la anterior se borra).
+
 Consejos de foto: frente de la carta sobre un fondo liso que contraste (mesa oscura), toda la carta dentro de la foto, sin reflejos fuertes. Las fotos HEIC del iPhone se convierten solas a JPG (junto al original, que se conserva). Las cartas japonesas de expansiones solo de Japón no están en el índice: usa `m`.
 
 Las imágenes oficiales solo se usan en tu computadora para comparar (`scripts/indice/`, no se sube); en la tienda solo se ven tus fotos.
@@ -132,7 +150,7 @@ Para correrlas en tu computadora antes de subir cambios:
 ```
 python3 -m unittest discover tests                        # datos y scripts (rápido)
 ~/.venvs/playwright/bin/python -m unittest discover tests # todo, incluido el navegador
-~/.venvs/escaner/bin/python -m unittest tests.test_agregar_carta  # escáner de cartas
+~/.venvs/escaner/bin/python -m unittest tests.test_agregar_carta tests.test_montaje  # escáner y montajes
 ```
 Si una revisión falla, el mensaje dice qué producto o qué archivo revisar.
 
