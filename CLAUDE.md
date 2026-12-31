@@ -43,7 +43,7 @@ Publicado el 2026-12-13 en GitHub Pages: repo público `alacartatcg/alacartatcg`
 
 Git: este repo usa la cuenta `alacartatcg` y el correo noreply de GitHub (`368756686+alacartatcg@users.noreply.github.com`), configurados solo en este repo. No usar el correo del trabajo. Antes de hacer push, revisar con `gh auth status` que la cuenta activa sea `alacartatcg` (`gh auth switch --user alacartatcg`).
 
-Ya no se hacen commits directos en `main`: crear una rama, hacer el commit ahí y abrir un PR (como `filtro-por-set`). Si el dueño pide un commit estando en `main`, avisar y proponer rama + PR.
+Ya no se hacen commits directos en `main`: crear una rama, hacer el commit ahí y abrir un PR (como `filtro-por-set`). Si el dueño pide un commit estando en `main`, avisar y proponer rama + PR. Desde 2026-12-31 lo exige GitHub: ruleset "Protect main" (PR obligatorio con 0 aprobaciones, porque el dueño no puede aprobar su propio PR; revisión `tests` en verde; sin borrar ni reescribir `main`; nadie puede saltarla). Un `git push` directo a `main` es rechazado.
 
 `.gitignore` ignora toda la carpeta `reference/` (originales, fotos de singles, PDF de estilo, posts de Instagram y los CSV de catálogo/inventario, que pueden traer costos; el repo es público). Nada de `reference/` estaba rastreado. Ese cambio de `.gitignore` (2026-12-31) quedó **sin commitear** en `main`: subirlo en una rama + PR, junto con el cambio de dominio si ya está listo.
 
