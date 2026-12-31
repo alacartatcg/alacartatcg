@@ -20,7 +20,7 @@ Ojo: si cambias el orden de los productos en `productos.js`, los enlaces `#no-01
 ## Cómo editar (fácil): panel de administración
 Abre **`admin.html`** (con doble clic en tu computadora, o en `https://TU-USUARIO.github.io/tienda-tcg/admin.html`).
 Ahí puedes agregar, editar, duplicar, borrar y ordenar productos, subir o bajar el stock con + / −, y cambiar los datos de la tienda.
-Cuando termines, pulsa **Copiar código** y pégalo en `productos.js` en GitHub (lápiz ✏️ → borrar todo → pegar → Commit changes), o usa **Descargar productos.js** y súbelo reemplazando el anterior.
+Cuando termines, pulsa **Copiar código** y pégalo en `productos.js` en GitHub (lápiz ✏️ → borrar todo → pegar → Commit changes), o usa **Descargar productos.js** y súbelo reemplazando el anterior. Al guardar, GitHub te pide hacerlo en una rama con PR: sigue los pasos de [Para actualizar después](#para-actualizar-después).
 Tus cambios se guardan solos en ese navegador mientras trabajas, pero la tienda no cambia hasta que subes el archivo.
 
 ## Cómo editar (a mano)
@@ -119,7 +119,22 @@ La fecha "Precios actualizados el…" del producto sellado está en `CONFIG.actu
 Google tarda de unos días a unas semanas en mostrarla.
 
 ## Para actualizar después
-Abre `productos.js` en GitHub, pulsa el lápiz ✏️, cambia stock o precios y haz **Commit changes**. La página se actualiza sola en uno o dos minutos.
+`main` está protegida: ningún cambio llega a la página sin pasar por un PR con las revisiones en verde. Para cambiar stock o precios desde GitHub:
+1. Abre `productos.js` en GitHub, pulsa el lápiz ✏️ y haz tus cambios.
+2. Pulsa **Commit changes…**, elige **Create a new branch for this commit and start a pull request** y confirma con **Propose changes**, luego **Create pull request**.
+3. Espera el ✅ de la revisión `tests` (menos de un minuto). Si sale ❌, abre **Details**: el mensaje dice qué producto o campo corregir. Corrígelo en la misma rama y se vuelve a revisar solo.
+4. Pulsa **Merge pull request** → **Confirm merge**. La página se actualiza sola en uno o dos minutos.
+
+## Revisiones automáticas (tests)
+Cada vez que abres un PR, GitHub corre las revisiones de la carpeta `tests/` (pestaña **Checks** del PR: ✅ todo bien, ❌ algo se rompió). Revisan que `productos.js` y `cartas.js` estén bien escritos (precios, stock, fotos que sí existen, sin productos repetidos), que los scripts de CSV funcionen y que la tienda siga funcionando en un navegador: filtros, orden, pedido, mensaje de WhatsApp, detalle y panel de administración.
+
+Para correrlas en tu computadora antes de subir cambios:
+```
+python3 -m unittest discover tests                        # datos y scripts (rápido)
+~/.venvs/playwright/bin/python -m unittest discover tests # todo, incluido el navegador
+~/.venvs/escaner/bin/python -m unittest tests.test_agregar_carta  # escáner de cartas
+```
+Si una revisión falla, el mensaje dice qué producto o qué archivo revisar.
 
 ## Nota
 En el plan gratuito de GitHub, Pages requiere que el repositorio sea público.
