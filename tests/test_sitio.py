@@ -17,6 +17,7 @@ if HAY_PLAYWRIGHT:
 CONFIG = {
     "tienda": "Tienda de prueba", "eslogan": "Eslogan de prueba", "whatsapp": "5210000000000",
     "moneda": "MXN", "ordenSets": ["Set A", "Set B"], "notaEntrega": "Envíos de prueba", "actualizado": "2026-01-01",
+    "instagram": "@tienda.prueba",
 }
 IMG = "img/aura-seeker-booster-box.webp"
 PRODUCTOS = [
@@ -199,8 +200,28 @@ class TestCatalogo(Base):
         self.page.click("#tab-sellado")
         self.assertTrue(self.page.locator("#filtros-carta").is_hidden())
 
+    def test_instagram(self):
+        url = "https://www.instagram.com/tienda.prueba/"  # el @ de CONFIG se quita
+        for sel in ("#instagram", "#pie-instagram a"):
+            enlace = self.page.locator(sel)
+            self.assertTrue(enlace.is_visible(), sel)
+            self.assertEqual(enlace.get_attribute("href"), url)
+            self.assertEqual(enlace.get_attribute("target"), "_blank")
+            self.assertIn("@tienda.prueba", enlace.text_content())
+            glifo = enlace.locator("svg.glifo-ig").bounding_box()
+            self.assertGreaterEqual(min(glifo["width"], glifo["height"]), 29, "Meta pide mínimo 29 px")
+
 
 class TestPestanas(Base):
+    def test_sin_instagram_no_hay_enlace(self):
+        self.datos(config={**CONFIG, "instagram": ""})
+        self.abrir()
+        self.assertTrue(self.page.locator("#redes").is_hidden())
+        self.assertTrue(self.page.locator("#pie-instagram").is_hidden())
+        datos = json.loads(self.page.evaluate(
+            "document.querySelector('script[type=\"application/ld+json\"]').textContent"))
+        self.assertNotIn("sameAs", datos["@graph"][0])
+
     def test_sin_cartas_no_hay_pestanas(self):
         self.datos(cartas=[carta("Mewtwo", "X", "1", "Español", "NM", "Normal", 0, 1)])
         self.abrir()
@@ -355,6 +376,7 @@ class TestDatosParaGoogle(Base):
         tienda, lista = datos["@graph"]
         self.assertEqual(tienda["@type"], "Store")
         self.assertEqual(tienda["telephone"], "+5210000000000")
+        self.assertEqual(tienda["sameAs"], ["https://www.instagram.com/tienda.prueba/"])
         productos = [e["item"] for e in lista["itemListElement"]]
         self.assertEqual(len(productos), 4 + 3)  # Mewtwo (sin precio) no va
         por_nombre = {p["name"]: p for p in productos}

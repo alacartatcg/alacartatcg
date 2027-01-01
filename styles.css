@@ -872,6 +872,37 @@ footer {
   text-align: center;
 }
 footer p { margin: 0.4em 0; }
+footer a { color: inherit; }
+footer a:hover { color: var(--bg); }
+
+/* Enlaces a Instagram. Glifo oficial en un solo color, nunca menor a 29 px,
+   con espacio libre de la mitad de su tamaño (reglas de marca de Meta). */
+.glifo-ig { flex: none; width: 29px; height: 29px; }
+.redes { margin: 14px auto 0; }
+.redes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  text-decoration: none;
+}
+.redes a span { border-bottom: 1px dashed var(--accent); padding-bottom: 2px; }
+.redes a:hover { color: var(--accent); }
+.redes a:hover span { border-bottom-style: solid; }
+#pie-instagram { margin: 18px 0; }
+#pie-instagram a {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+#pie-instagram .glifo-ig { width: 32px; height: 32px; }
+#pie-instagram a:hover span { text-decoration: underline; }
 
 @media (max-width: 360px) {
   .barra-piezas { display: none; }  /* el número ya está en el círculo */
