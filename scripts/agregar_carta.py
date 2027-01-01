@@ -42,7 +42,7 @@ import unicodedata
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import csv_a_cartas as cc  # noqa: E402
@@ -53,7 +53,7 @@ CARPETA_FOTOS = RAIZ / "img" / "cartas"
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}  # HEIC (iPhone) se convierte a JPG solo
 PRECIO_FOTO_REAL = 300  # más caras que esto (o que no sean NM) llevan foto real en el detalle
 REVERSO = re.compile(r"[-_ ]reverso$", re.I)
-ID_TCGDEX = re.compile(r"^[a-z0-9.]+-[a-z0-9]+$", re.I)  # mep-039, sv07-023, me02.5-113
+ID_TCGDEX = re.compile(r"^[a-z0-9.]+(-[a-z0-9.]+)+$", re.I)  # mep-039, sv07-023, me02.5-113, 30th-c-020
 
 IDIOMAS = {"e": "Español", "i": "Inglés", "j": "Japonés"}
 ACABADOS = {"n": "Normal", "h": "Holo", "r": "Reverse"}
@@ -128,6 +128,14 @@ def guardar_foto(img: Image.Image, recortada: bool, base: str, sufijo: str = "")
     kb = destino.stat().st_size // 1024
     print(f"  Foto guardada: {destino.relative_to(RAIZ)} ({kb} KB)")
     return destino.relative_to(RAIZ).as_posix()
+
+
+def sin_borde_blanco(img: Image.Image, umbral=40) -> Image.Image:
+    """Quita el margen blanco (o casi blanco) alrededor de una carta escaneada sin transparencia."""
+    rgb = img.convert("RGB")
+    fondo = Image.new("RGB", rgb.size, (255, 255, 255))
+    caja = ImageChops.difference(rgb, fondo).convert("L").point(lambda v: 255 if v > umbral else 0).getbbox()
+    return img.crop(caja) if caja else img
 
 
 def sin_margen(img: Image.Image) -> Image.Image:
@@ -337,6 +345,59 @@ def poner_oficiales():
     print(f"Listo: {cambios} carta(s) con imagen oficial.")
 
 
+def guardar_en_catalogo(c, m, filas, por_clave, hacer_fotos, reemplaza=False,
+                        conservar_oficial=True, sumar=True, borrar_viejas=False):
+    """Anota la carta `c` en las filas del catálogo (no escribe el archivo) y regresa su fila.
+
+    Si ya existe igual, suma la cantidad (si `sumar`, que puede ser una función que recibe la fila),
+    actualiza precio/nota/nuevo y, si `reemplaza` o no tenía imagen, cambia sus fotos.
+    `hacer_fotos(oficial_actual=None)` guarda las fotos y regresa (imagen, fotos). Con
+    `conservar_oficial`, la oficial que ya tenía se queda. Con `borrar_viejas`, las fotos que
+    dejan de usarse se borran de img/cartas (si ninguna otra carta las usa)."""
+    k = cc.clave(c)
+    if k not in por_clave:
+        c["imagen"], c["fotos"] = hacer_fotos()
+        f = cc.fila_de_carta(c)
+        f["ID TCGdex"] = m.get("id", "") if m else ""
+        f["Agregada"] = datetime.date.today().isoformat()
+        filas.append(f)
+        por_clave[k] = f
+        return f
+    f = por_clave[k]
+    if callable(sumar):
+        sumar = sumar(f)
+    if not sumar:
+        c["stock"] = 0
+    f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
+    if c["precio"]:  # sin precio nuevo, se queda el que ya tenía
+        f["Precio Venta"] = str(c["precio"])
+    if c["nota"]:
+        f["Nota"] = c["nota"]
+    if c["nuevo"]:
+        f["Nuevo"] = "si"
+    if m and not f.get("ID TCGdex"):
+        f["ID TCGdex"] = m["id"]
+    if not f.get("Imagen") or reemplaza:
+        # Con tus fotos nuevas se reemplazan las anteriores; la oficial se conserva si no das otra
+        actual = f.get("Imagen") if f.get("Imagen", "").endswith("-oficial.webp") and conservar_oficial else None
+        viejas = [x.strip() for x in [f.get("Imagen", ""), *f.get("Fotos", "").split("|")] if x.strip()]
+        imagen, nuevas = hacer_fotos(actual)
+        f["Imagen"], f["Fotos"] = imagen, " | ".join(nuevas)
+        en_uso = {x.strip() for g in filas for x in [g.get("Imagen", ""), *g.get("Fotos", "").split("|")]}
+        for v in viejas:
+            if v in en_uso:
+                continue
+            ruta = RAIZ / v
+            if borrar_viejas and ruta.is_file() and ruta.parent == CARPETA_FOTOS:
+                ruta.unlink()
+                print(f"  Borré la foto anterior: {v}")
+            else:
+                print(f"  Quedó sin usar (puedes borrarla): {v}")
+    print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
+          f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
+    return f
+
+
 class Opciones:
     sin_recorte = False  # usar la foto completa, sin recortar ni reconocer
     oficial = None       # imagen oficial propia (ruta), en vez de la de TCGdex
@@ -386,40 +447,14 @@ def main():
             print("  Saltada.")
             continue
         c = pedir_datos(m)
-        k = cc.clave(c)
-        if k in por_clave:
-            f = por_clave[k]
-            if op.reemplaza and not si_no(preguntar(
-                    f"Ya la tienes ({f.get('Cantidad') or 0} pz). ¿Sumar estas {c['stock']}? (s/n; n = solo cambiar fotos)", "n")):
-                c["stock"] = 0
-            f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
-            if c["precio"]:  # sin precio nuevo, se queda el que ya tenía
-                f["Precio Venta"] = str(c["precio"])
-            if c["nota"]:
-                f["Nota"] = c["nota"]
-            if c["nuevo"]:
-                f["Nuevo"] = "si"
-            if m and not f.get("ID TCGdex"):
-                f["ID TCGdex"] = m["id"]
-            if not f.get("Imagen") or op.reemplaza:
-                # Con tus fotos nuevas se reemplazan las anteriores; la oficial se conserva si no das otra
-                actual = f.get("Imagen") if f.get("Imagen", "").endswith("-oficial.webp") and not op.oficial else None
-                viejas = [x for x in [f.get("Imagen"), *f.get("Fotos", "").split("|")] if x.strip()]
-                imagen, nuevas = fotos_de_carta(c, m, img, recortada, foto, op, actual)
-                f["Imagen"], f["Fotos"] = imagen, " | ".join(nuevas)
-                for v in viejas:
-                    v = v.strip()
-                    if v not in [imagen, *nuevas]:
-                        print(f"  Quedó sin usar (puedes borrarla): {v}")
-            print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
-                  f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
-        else:
-            c["imagen"], c["fotos"] = fotos_de_carta(c, m, img, recortada, foto, op)
-            f = cc.fila_de_carta(c)
-            f["ID TCGdex"] = m.get("id", "") if m else ""
-            f["Agregada"] = datetime.date.today().isoformat()
-            filas.append(f)
-            por_clave[k] = f
+        sumar = True
+        if op.reemplaza:
+            sumar = lambda f, c=c: si_no(preguntar(  # noqa: E731
+                f"Ya la tienes ({f.get('Cantidad') or 0} pz). ¿Sumar estas {c['stock']}? (s/n; n = solo cambiar fotos)", "n"))
+        f = guardar_en_catalogo(
+            c, m, filas, por_clave,
+            lambda actual=None: fotos_de_carta(c, m, img, recortada, foto, op, actual),
+            reemplaza=op.reemplaza, conservar_oficial=not op.oficial, sumar=sumar)
         # Se guarda después de cada carta, por si cortas a la mitad
         cc.escribir_catalogo(filas, columnas)
         cc.regenerar_desde_catalogo(fecha)

@@ -19,7 +19,6 @@ No usa tu foto: para cartas baratas y NM basta la oficial. Si la carta no es NM 
 usa mejor scripts/agregar_carta.py con la foto (el cliente querrá ver el estado).
 Termina con Enter en blanco cuando te pida la siguiente carta.
 """
-import datetime
 import sys
 from pathlib import Path
 
@@ -89,27 +88,9 @@ def main():
                   "condicion": c["condicion"],
                   "acabado": next(k for k, v in ac.ACABADOS.items() if v == c["acabado"])}
 
-        k = cc.clave(c)
-        if k in por_clave:
-            f = por_clave[k]
-            f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
-            if c["precio"]:
-                f["Precio Venta"] = str(c["precio"])
-            if c["nota"]:
-                f["Nota"] = c["nota"]
-            if not f.get("ID TCGdex"):
-                f["ID TCGdex"] = m["id"]
-            if not f.get("Imagen"):
-                f["Imagen"] = ac.guardar_oficial(m["id"], idioma, ac.nombre_archivo(c, m)) or ""
-            print(f"  Ya la tenías: ahora hay {f['Cantidad']}"
-                  f"{', a ' + f['Precio Venta'] if f.get('Precio Venta') else ', sin precio'}.")
-        else:
-            c["imagen"] = ac.guardar_oficial(m["id"], idioma, ac.nombre_archivo(c, m)) or ""
-            f = cc.fila_de_carta(c)
-            f["ID TCGdex"] = m["id"]
-            f["Agregada"] = datetime.date.today().isoformat()
-            filas.append(f)
-            por_clave[k] = f
+        f = ac.guardar_en_catalogo(
+            c, m, filas, por_clave,
+            lambda actual=None: (ac.guardar_oficial(m["id"], idioma, ac.nombre_archivo(c, m)) or "", []))
         if not f.get("Imagen"):
             print("  TCGdex no tiene imagen de esta carta: se verá el marcador 🎴 hasta que le pongas una "
                   "(scripts/agregar_carta.py con tu foto).")
