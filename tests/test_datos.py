@@ -44,6 +44,8 @@ class TestProductos(unittest.TestCase):
         self.assertEqual(c["moneda"], "MXN")
         self.assertRegex(c.get("actualizado", ""), FECHA)
         self.assertIsInstance(c.get("ordenSets", []), list)
+        # Usuario de Instagram sin @ ni URL (la página arma el enlace)
+        self.assertRegex(c.get("instagram", ""), r"^[A-Za-z0-9._]*$")
 
     def test_hay_productos(self):
         self.assertTrue(self.productos, "PRODUCTOS está vacío")

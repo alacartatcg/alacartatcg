@@ -14,6 +14,8 @@ const CONFIG = {
   // Al agregar un set nuevo, ponlo al principio (si no está aquí, sale al final).
   ordenSets: ["Aura Seeker", "Delta Reign", "30th Anniversary", "Pitch Black", "Chaos Rising", "Ascended Heroes"],
   notaEntrega: "Envíos a todo México",
+  // Usuario de Instagram, sin @ (vacío = no se muestra el enlace)
+  instagram: "alacartatcg.mx",
   // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
   actualizado: "2026-12-28",
 };

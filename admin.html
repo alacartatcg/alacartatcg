@@ -148,6 +148,10 @@
         </div>
         <div class="campo"><label for="c-eslogan">Eslogan</label><input type="text" id="c-eslogan"></div>
         <div class="campo"><label for="c-notaEntrega">Nota de entrega</label><input type="text" id="c-notaEntrega"></div>
+        <div class="campo">
+          <label for="c-instagram">Instagram</label><input type="text" id="c-instagram" placeholder="usuario, sin @">
+          <p class="ayuda">Vacío = no se muestra el enlace en la tienda.</p>
+        </div>
         <div class="campo"><label for="c-moneda">Moneda</label><input type="text" id="c-moneda" maxlength="3"></div>
         <div class="campo">
           <label for="c-actualizado">Precios actualizados el</label><input type="date" id="c-actualizado">
@@ -240,7 +244,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const CLAVE = "tcg-admin-borrador";
-    const CAMPOS_CONFIG = ["tienda", "eslogan", "whatsapp", "moneda", "notaEntrega", "actualizado"];
+    const CAMPOS_CONFIG = ["tienda", "eslogan", "whatsapp", "moneda", "notaEntrega", "instagram", "actualizado"];
 
     // Lo que está en productos.js (lo publicado)
     const original = { config: { ...CONFIG }, productos: PRODUCTOS.map(p => ({ ...p })) };
@@ -485,6 +489,8 @@ const CONFIG = {
   // Al agregar un set nuevo, ponlo al principio (si no está aquí, sale al final).
   ordenSets: ${lista(c.ordenSets)},
   notaEntrega: ${s(c.notaEntrega)},
+  // Usuario de Instagram, sin @ (vacío = no se muestra el enlace)
+  instagram: ${s(c.instagram)},
   // Fecha en que revisaste precios del producto sellado (año-mes-día). Se muestra como "Precios actualizados el…"
   actualizado: ${s(c.actualizado)},
 };
