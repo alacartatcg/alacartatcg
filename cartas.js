@@ -338,6 +338,20 @@ const CARTAS = [
     nota: "",
     nuevo: false,
   },
+  {
+    nombre: "Mew",
+    expansion: "MEP Black Star Promos",
+    numero: "105",
+    idioma: "Inglés",
+    condicion: "NM",
+    acabado: "Holo",
+    precio: 195,
+    stock: 1,
+    imagen: "img/cartas/mep-105-en-nm-holo-oficial.webp",
+    fotos: [],
+    nota: "",
+    nuevo: false,
+  },
 
   // ---------- 30th Classic Collection ----------
   {
