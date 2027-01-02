@@ -7,7 +7,8 @@ Uso:
 
 La carpeta lleva:
   lote.csv    Columnas: Foto, ID TCGdex, Idioma, Condición, Acabado, Precio, Cantidad
-              (opcionales: Nota, Nuevo). Ejemplo:
+              (opcionales: Costo, Nota, Nuevo). Costo = lo que te costó cada pieza; es privado,
+              solo queda en el catálogo. Ejemplo:
                   Foto,ID TCGdex,Idioma,Condición,Acabado,Precio,Cantidad
                   IMG_8937.HEIC,30th-c-008,Inglés,NM,Holo,400,1
                   ,sv07-023,es,NM,Normal,15,3
@@ -98,12 +99,15 @@ def datos_de_fila(fila):
     precio = ac.precio(campo(fila, "Precio", "Precio Venta"))
     if precio is None:
         raise ValueError(f"precio no reconocido: {campo(fila, 'Precio', 'Precio Venta')!r}")
+    costo = ac.costo(campo(fila, "Costo"))
+    if costo is None:
+        raise ValueError(f"costo no reconocido: {campo(fila, 'Costo')!r}")
     cant_txt = campo(fila, "Cantidad")
     cantidad = ac.entero_positivo(cant_txt) if cant_txt else 1
     if not cantidad:
         raise ValueError(f"cantidad no reconocida: {cant_txt!r}")
     return {"id": card_id.lower(), "foto": campo(fila, "Foto"), "idioma": idioma, "condicion": condicion,
-            "acabado": acabado, "precio": precio, "stock": cantidad, "nota": campo(fila, "Nota"),
+            "acabado": acabado, "precio": precio, "costo": costo, "stock": cantidad, "nota": campo(fila, "Nota"),
             "nuevo": cc.verdadero(campo(fila, "Nuevo"))}
 
 
@@ -153,7 +157,7 @@ def carta_de(d, m):
         nombre = rc.nombre_en(m["id"], ac.CODIGO_IDIOMA[d["idioma"]]) or nombre
     return {"nombre": nombre, "expansion": m["expansion"], "numero": rc.numero_coleccion(m),
             "idioma": d["idioma"], "condicion": d["condicion"], "acabado": d["acabado"],
-            "precio": d["precio"], "stock": d["stock"], "nota": d["nota"], "nuevo": d["nuevo"],
+            "precio": d["precio"], "costo": d["costo"], "stock": d["stock"], "nota": d["nota"], "nuevo": d["nuevo"],
             "imagen": "", "fotos": []}
 
 

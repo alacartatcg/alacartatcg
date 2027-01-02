@@ -36,6 +36,25 @@ class TestValidadores(unittest.TestCase):
         self.assertIsNone(ac.precio("-5"))
         self.assertIsNone(ac.precio("abc"))
 
+    def test_costo(self):
+        self.assertEqual(ac.costo(""), "")  # vacío: no se sabe
+        self.assertEqual(ac.costo("0"), 0)  # gratis sí cuenta
+        self.assertEqual(ac.costo("$1,050"), 1050)
+        self.assertIsNone(ac.costo("-1"))
+        self.assertIsNone(ac.costo("caro"))
+
+    def test_sumar_costo(self):
+        def suma(fila, nuevo, piezas):
+            with contextlib.redirect_stdout(io.StringIO()):
+                ac.sumar_costo(fila, nuevo, piezas)
+            return fila.get("Costo", "")
+        self.assertEqual(suma({"Cantidad": "1", "Costo": "50"}, 70, 1), "60")   # promedio
+        self.assertEqual(suma({"Cantidad": "3", "Costo": "10"}, 30, 1), "15")   # según cantidades
+        self.assertEqual(suma({"Cantidad": "1", "Costo": "50"}, "", 1), "50")   # sin dato: no cambia
+        self.assertEqual(suma({"Cantidad": "2", "Costo": ""}, 40, 1), "40")
+        self.assertEqual(suma({"Cantidad": "0", "Costo": "50"}, 70, 1), "70")   # ya no quedaban
+        self.assertEqual(suma({"Cantidad": "2", "Costo": "50"}, 70, 0), "70")   # solo corrección
+
     def test_condicion(self):
         self.assertEqual(ac.condicion("near mint"), "NM")
         self.assertEqual(ac.condicion("lp"), "LP")
