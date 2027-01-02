@@ -122,6 +122,15 @@ class TestEscribir(ConCarpetaTemporal):
 
 
 class TestCatalogo(ConCarpetaTemporal):
+    def test_fila_de_carta_guarda_el_costo(self):
+        c = {"nombre": "Pikachu", "expansion": "X", "numero": "1", "idioma": "Inglés", "condicion": "NM",
+             "acabado": "Normal", "stock": 1, "precio": 10, "imagen": "", "fotos": [], "nota": "", "nuevo": False}
+        self.assertEqual(cc.fila_de_carta(c)["Costo"], "")
+        self.assertEqual(cc.fila_de_carta({**c, "costo": 0})["Costo"], "0")
+        self.assertEqual(cc.fila_de_carta({**c, "costo": 7.5})["Costo"], "7.5")
+        self.assertIn("Costo", cc.COLUMNAS_CATALOGO)
+        self.assertNotIn("costo", cc.CAMPOS)  # nunca se publica
+
     def test_crea_catalogo_sin_ejemplos(self):
         cc.escribir([carta(), carta(nombre="Ejemplo", expansion="Ejemplo")])
         with contextlib.redirect_stdout(io.StringIO()):

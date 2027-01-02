@@ -37,7 +37,7 @@ Lo más fácil es llevarlas en una hoja aparte de tu Google Sheet con estas colu
 `Carta`, `Expansión`, `Número`, `Idioma`, `Condición`, `Acabado`, `Cantidad`, `Precio Venta`
 y, opcionales, `Imagen`, `Fotos` (separadas con `|`, por ejemplo el reverso), `Nota` y `Nuevo`.
 - Condición: `NM`, `LP`, `MP`, `HP` o `DMG`. Acabado: `Normal`, `Holo` o `Reverse`.
-- Puedes tener otras columnas (costo, ubicación…): no se publican.
+- `Costo` (lo que te costó cada pieza) y otras columnas tuyas, como ubicación, no se publican.
 - Una carta sin precio se guarda, pero **no se muestra en la tienda** hasta que le pongas precio.
 
 ### Catálogo de cartas (`inventario/cartas.csv`)
@@ -46,7 +46,8 @@ Es la lista maestra de tus cartas, y `cartas.js` (lo que ve la tienda) se genera
 - Para cambiar precios o cantidades, edita el CSV (con Excel, Numbers o importándolo en Google Sheets) y corre:
   `python3 scripts/csv_a_cartas.py`
   Eso reescribe `cartas.js` y pone la fecha de hoy en "Precios actualizados el…".
-- Puedes agregarle tus propias columnas (costo, ubicación, dónde la compraste…): se conservan y **no se publican**.
+- `Costo`: lo que te costó cada pieza. Los scripts de carga lo preguntan (Enter lo deja vacío); si sumas piezas a una carta que ya tenías, guarda el promedio. **No se publica**.
+- Puedes agregarle tus propias columnas (ubicación, dónde la compraste…): se conservan y **no se publican**.
 - Columnas extra que llena el escáner: `ID TCGdex` (por ejemplo `me04-091`) y `Agregada` (fecha).
 - **No se sube a GitHub** (está en `.gitignore`, porque el repo es público), así que respáldalo: súbelo a Google Drive o impórtalo en tu Google Sheet.
 
@@ -58,7 +59,7 @@ Fotos de cartas: guárdalas en `img/cartas/` en WebP (~800 px), con nombres cort
 El enlace de cada carta (`#carta-…`) se arma con expansión, número, idioma, condición y acabado, así que no cambia si reordenas la hoja.
 
 ### Agregar cartas con foto (escáner)
-Con una foto de la carta, el escáner la recorta, la endereza, la reconoce y te pregunta solo lo que no se ve en la foto (idioma, condición, acabado, precio y cantidad).
+Con una foto de la carta, el escáner la recorta, la endereza, la reconoce y te pregunta solo lo que no se ve en la foto (idioma, condición, acabado, precio, costo y cantidad).
 
 Una sola vez, instala el entorno:
 ```
@@ -78,7 +79,7 @@ Para agregar cartas:
 - El nombre sale en el idioma de la carta cuando TCGdex lo tiene (por ejemplo "Nido Ball" en español).
 - Si hay `pika.jpg` y `pika-reverso.jpg`, el reverso se agrega como segunda foto.
 - Guarda tu foto en `img/cartas/` (WebP, ~800 px), anota la carta en el catálogo `inventario/cartas.csv` (si ya la tenías, suma la cantidad) y regenera `cartas.js`.
-- **Cartas baratas, una por una y sin foto:** `~/.venvs/escaner/bin/python scripts/agregar_barata.py sv07-023` (o `sv07 23`). Baja la imagen oficial, pregunta idioma, condición, acabado, precio y cantidad, y repite tus respuestas en la siguiente carta (Enter en blanco termina).
+- **Cartas baratas, una por una y sin foto:** `~/.venvs/escaner/bin/python scripts/agregar_barata.py sv07-023` (o `sv07 23`). Baja la imagen oficial, pregunta idioma, condición, acabado, precio, costo y cantidad, y repite tus respuestas en la siguiente carta (Enter en blanco termina).
 - **Foto con fondo decorado o en toploader** (el recorte automático se confunde): `--sin-recorte` guarda tu foto completa como foto real y te pide el ID de la carta en TCGdex (por ejemplo `mep-039`; si la foto se llama `mep-039.jpg`, lo toma de ahí). Si la carta ya está en el catálogo, cambia sus fotos y conserva precio y cantidad (te pregunta si quieres sumar piezas).
 - **Imagen oficial propia**, para cartas que TCGdex no trae con imagen (varias promos `mep`): `--oficial oficial.png`, una foto a la vez. Se le quita el margen transparente.
 ```
@@ -96,7 +97,7 @@ Para cargar varias cartas de una vez, sin preguntas, con la foto real "bonita" (
    IMG_8937.HEIC,30th-c-008,Inglés,NM,Holo,400,1
    ,sv07-023,es,NM,Normal,15,3
    ```
-   Columnas opcionales: `Nota` y `Nuevo`. Sin `Foto` se carga solo con la imagen oficial.
+   Columnas opcionales: `Costo` (por pieza, privado), `Nota` y `Nuevo`. Sin `Foto` se carga solo con la imagen oficial.
 3. Si TCGdex no tiene la imagen oficial de alguna, ponla en `oficiales/` dentro de la carpeta, con el ID como nombre (`oficiales/svp-175.webp`). Se guarda una copia en `reference/singles_oficiales/` y en lotes futuros ya no hace falta.
 4. Corre:
    ```

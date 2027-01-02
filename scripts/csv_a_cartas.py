@@ -34,10 +34,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "cartas.js"
 MARCA = "const CARTAS = ["
 # Catálogo maestro de cartas: lo actualiza agregar_carta.py y de él sale cartas.js.
-# No se sube a GitHub (puede tener columnas privadas como costo); respáldalo o impórtalo en Google Sheets.
+# No se sube a GitHub (tiene columnas privadas como Costo); respáldalo o impórtalo en Google Sheets.
 CATALOGO = RAIZ / "inventario" / "cartas.csv"
 COLUMNAS_CATALOGO = ["Carta", "Expansión", "Número", "Idioma", "Condición", "Acabado",
-                     "Cantidad", "Precio Venta", "Imagen", "Fotos", "Nota", "Nuevo",
+                     "Cantidad", "Precio Venta", "Costo", "Imagen", "Fotos", "Nota", "Nuevo",
                      "ID TCGdex", "Agregada"]
 
 CONDICIONES = {
@@ -198,6 +198,8 @@ def fila_de_carta(c):
         "Carta": c["nombre"], "Expansión": c["expansion"], "Número": c["numero"],
         "Idioma": c["idioma"], "Condición": c["condicion"], "Acabado": c["acabado"],
         "Cantidad": str(c["stock"]), "Precio Venta": str(c["precio"]) if c["precio"] else "",
+        # Costo por pieza: privado, solo vive en el catálogo (0 es válido: te salió gratis)
+        "Costo": "" if c.get("costo") in (None, "") else str(c["costo"]),
         "Imagen": c["imagen"], "Fotos": " | ".join(c["fotos"]), "Nota": c["nota"],
         "Nuevo": "si" if c["nuevo"] else "",
     }

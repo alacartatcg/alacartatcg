@@ -8,7 +8,7 @@ Uso:
 Por cada foto:
   1. Recorta y endereza la carta, y la reconoce contra el índice (scripts/reconocer.py).
   2. Te muestra las 3 cartas más parecidas para que elijas (o escribes los datos a mano).
-  3. Te pregunta idioma, condición, acabado, precio, cantidad y una nota opcional.
+  3. Te pregunta idioma, condición, acabado, precio, costo (privado), cantidad y una nota opcional.
   4. Descarga la imagen oficial de TCGdex (en el idioma de la carta si existe, si no en inglés)
      y la guarda como img/cartas/<…>-oficial.webp: es la que se ve en la tienda. Tu foto
      (WebP, 800 px, esquinas redondeadas) solo se guarda como foto real si la carta no es NM
@@ -268,6 +268,34 @@ def elegir_carta(foto, indice):
         print("    No entendí, intenta otra vez.")
 
 
+def costo(texto):
+    """Lo que te costó cada pieza. "" = no lo sé (0 sí cuenta); None = no se entiende."""
+    t = str(texto).strip()
+    if not t:
+        return ""
+    n = cc.numero(t)
+    return None if n is None or n < 0 else cc.entero_si_se_puede(n)
+
+
+def preguntar_costo():
+    return preguntar("Costo por pieza en MXN (privado; Enter = dejarlo vacío)", "", costo)
+
+
+def sumar_costo(f, nuevo, piezas):
+    """Actualiza el "Costo" de una fila que ya existe, antes de sumarle `piezas`. Si ambos lotes
+    tienen costo, queda el promedio según las cantidades. Sin piezas (solo fotos), lo reemplaza."""
+    if nuevo in (None, ""):
+        return
+    antes = cc.numero(f.get("Costo"))
+    habia = int(cc.numero(f.get("Cantidad")) or 0)
+    if antes is not None and piezas and habia:
+        nuevo = cc.entero_si_se_puede(round((antes * habia + nuevo * piezas) / (habia + piezas), 2))
+        print(f"  Costo promedio: {nuevo} por pieza.")
+    elif antes is None and piezas and habia:
+        print(f"  Las {habia} que ya tenías no tenían costo: les queda {nuevo} por pieza.")
+    f["Costo"] = str(nuevo)
+
+
 def pedir_datos(m):
     idioma = preguntar("Idioma (e = Español, i = Inglés, j = Japonés)", "e", opcion(IDIOMAS))
     nombre_sugerido = ""
@@ -283,6 +311,7 @@ def pedir_datos(m):
         "condicion": preguntar("Condición (NM, LP, MP, HP, DMG)", "NM", condicion),
         "acabado": preguntar("Acabado (n = Normal, h = Holo, r = Reverse)", "n", opcion(ACABADOS)),
         "precio": preguntar("Precio en MXN (Enter = ponerlo después; no se publica sin precio)", "", precio),
+        "costo": preguntar_costo(),
         "stock": preguntar("Cantidad", 1, entero_positivo),
         "nota": preguntar("Nota de condición (opcional)", ""),
         "nuevo": si_no(preguntar("¿Marcar como nueva? (s/n)", "n")),
@@ -368,6 +397,7 @@ def guardar_en_catalogo(c, m, filas, por_clave, hacer_fotos, reemplaza=False,
         sumar = sumar(f)
     if not sumar:
         c["stock"] = 0
+    sumar_costo(f, c.get("costo"), c["stock"])
     f["Cantidad"] = str(int(cc.numero(f.get("Cantidad")) or 0) + c["stock"])
     if c["precio"]:  # sin precio nuevo, se queda el que ya tenía
         f["Precio Venta"] = str(c["precio"])

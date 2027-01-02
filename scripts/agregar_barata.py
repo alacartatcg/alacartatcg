@@ -76,6 +76,7 @@ def main():
             "condicion": ac.preguntar("Condición (NM, LP, MP, HP, DMG)", ultimo["condicion"], ac.condicion),
             "acabado": ac.preguntar("Acabado (n = Normal, h = Holo, r = Reverse)", ultimo["acabado"], ac.opcion(ac.ACABADOS)),
             "precio": ac.preguntar("Precio en MXN (Enter = ponerlo después; no se publica sin precio)", "", ac.precio),
+            "costo": ac.preguntar_costo(),
             "stock": ac.preguntar("Cantidad", 1, ac.entero_positivo),
             "nota": "",
             "nuevo": False,
