@@ -350,7 +350,7 @@ const CARTAS = [
     imagen: "img/cartas/mep-105-en-nm-holo-oficial.webp",
     fotos: [],
     nota: "",
-    nuevo: false,
+    nuevo: true,
   },
 
   // ---------- 30th Classic Collection ----------
